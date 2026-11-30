@@ -1,12 +1,12 @@
-package io.github.brainage04.magic_carpet.entity.renderer;
+package io.github.brainage04.magic_carpet.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.brainage04.magic_carpet.MagicCarpet;
+import io.github.brainage04.magic_carpet.client.model.MagicCarpetEntityModel;
+import io.github.brainage04.magic_carpet.client.renderer.state.MagicCarpetEntityRenderState;
 import io.github.brainage04.magic_carpet.entity.custom.CarpetTier;
 import io.github.brainage04.magic_carpet.entity.custom.MagicCarpetEntity;
-import io.github.brainage04.magic_carpet.entity.model.MagicCarpetEntityModel;
-import io.github.brainage04.magic_carpet.entity.renderer.state.MagicCarpetEntityRenderState;
 import java.util.List;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;

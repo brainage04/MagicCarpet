@@ -1,12 +1,12 @@
 package io.github.brainage04.magic_carpet;
 
 import io.github.brainage04.magic_carpet.client.ServerSupport;
+import io.github.brainage04.magic_carpet.client.model.MagicCarpetEntityModel;
+import io.github.brainage04.magic_carpet.client.renderer.MagicCarpetEntityRenderer;
+import io.github.brainage04.magic_carpet.client.renderer.state.MagicCarpetEntityRenderState;
 import io.github.brainage04.magic_carpet.entity.ModEntities;
 import io.github.brainage04.magic_carpet.entity.custom.CarpetTier;
 import io.github.brainage04.magic_carpet.entity.custom.MagicCarpetEntity;
-import io.github.brainage04.magic_carpet.entity.model.MagicCarpetEntityModel;
-import io.github.brainage04.magic_carpet.entity.renderer.MagicCarpetEntityRenderer;
-import io.github.brainage04.magic_carpet.entity.renderer.state.MagicCarpetEntityRenderState;
 import io.github.brainage04.magic_carpet.item.ModItems;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import java.util.List;

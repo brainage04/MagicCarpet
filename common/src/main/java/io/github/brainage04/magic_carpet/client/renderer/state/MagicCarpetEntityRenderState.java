@@ -1,4 +1,4 @@
-package io.github.brainage04.magic_carpet.entity.renderer.state;
+package io.github.brainage04.magic_carpet.client.renderer.state;
 
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 

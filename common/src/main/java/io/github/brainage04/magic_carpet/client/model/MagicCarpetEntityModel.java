@@ -1,6 +1,6 @@
-package io.github.brainage04.magic_carpet.entity.model;
+package io.github.brainage04.magic_carpet.client.model;
 
-import io.github.brainage04.magic_carpet.entity.renderer.state.MagicCarpetEntityRenderState;
+import io.github.brainage04.magic_carpet.client.renderer.state.MagicCarpetEntityRenderState;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
