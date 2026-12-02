@@ -20,18 +20,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(MultiPlayerGameMode.class)
 public abstract class MultiPlayerGameModeMixin {
     @Inject(method = "handleCreativeModeItemAdd", at = @At("HEAD"), cancellable = true)
-    private void magic_carpet$keepUnknownItemsFromTheServer(
-            ItemStack clicked, int slot, CallbackInfo ci) {
-        if (!ServerSupport.isUnknownToServer(clicked)) return;
+    private void handleCreativeModeItemAdd$keepUnknownItemsFromTheServer(
+            final ItemStack clicked, final int slot, final CallbackInfo ci) {
+        if (!ServerSupport.isUnknownToServer(clicked)) {
+            return;
+        }
         ci.cancel();
-        LocalPlayer player = Minecraft.getInstance().player;
+        final LocalPlayer player = Minecraft.getInstance().player;
         if (player != null && slot >= 0 && slot < player.inventoryMenu.slots.size()) {
             player.inventoryMenu.getSlot(slot).set(ItemStack.EMPTY);
         }
     }
 
     @Inject(method = "handleCreativeModeItemDrop", at = @At("HEAD"), cancellable = true)
-    private void magic_carpet$dropNothingTheServerLacks(ItemStack clicked, CallbackInfo ci) {
-        if (ServerSupport.isUnknownToServer(clicked)) ci.cancel();
+    private void handleCreativeModeItemDrop$dropNothingTheServerLacks(
+            final ItemStack clicked, final CallbackInfo ci) {
+        if (ServerSupport.isUnknownToServer(clicked)) {
+            ci.cancel();
+        }
     }
 }

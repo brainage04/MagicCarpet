@@ -5,77 +5,77 @@ import net.minecraft.gametest.framework.GameTestHelper;
 
 public class MagicCarpetGameTest {
     @GameTest
-    public void sustainedMovement(GameTestHelper helper) {
+    public void sustainedMovement(final GameTestHelper helper) {
         MagicCarpetGameTests.sustainedMovement(helper);
     }
 
     @GameTest
-    public void passengersAndFallDamage(GameTestHelper helper) {
+    public void passengersAndFallDamage(final GameTestHelper helper) {
         MagicCarpetGameTests.passengersAndFallDamage(helper);
     }
 
     @GameTest
-    public void collision(GameTestHelper helper) {
+    public void collision(final GameTestHelper helper) {
         MagicCarpetGameTests.collision(helper);
     }
 
     @GameTest
-    public void tierData(GameTestHelper helper) {
+    public void tierData(final GameTestHelper helper) {
         MagicCarpetGameTests.tierData(helper);
     }
 
     @GameTest
-    public void tierCodecRoundTrip(GameTestHelper helper) {
+    public void tierCodecRoundTrip(final GameTestHelper helper) {
         MagicCarpetGameTests.tierCodecRoundTrip(helper);
     }
 
     @GameTest
-    public void crafting(GameTestHelper helper) {
+    public void crafting(final GameTestHelper helper) {
         MagicCarpetGameTests.crafting(helper);
     }
 
     @GameTest
-    public void placement(GameTestHelper helper) {
+    public void placement(final GameTestHelper helper) {
         MagicCarpetGameTests.placement(helper);
     }
 
     @GameTest
-    public void persistenceAndDrops(GameTestHelper helper) {
+    public void persistenceAndDrops(final GameTestHelper helper) {
         MagicCarpetGameTests.persistenceAndDrops(helper);
     }
 
     @GameTest
-    public void playerTakesControl(GameTestHelper helper) {
+    public void playerTakesControl(final GameTestHelper helper) {
         MagicCarpetGameTests.playerTakesControl(helper);
     }
 
     @GameTest
-    public void mountRequiresAPlainUse(GameTestHelper helper) {
+    public void mountRequiresAPlainUse(final GameTestHelper helper) {
         MagicCarpetGameTests.mountRequiresAPlainUse(helper);
     }
 
     @GameTest
-    public void releasedKeysCoastToAStop(GameTestHelper helper) {
+    public void releasedKeysCoastToAStop(final GameTestHelper helper) {
         MagicCarpetGameTests.releasedKeysCoastToAStop(helper);
     }
 
     @GameTest(skyAccess = true)
-    public void survivalRiderLandsWithoutFallDamage(GameTestHelper helper) {
+    public void survivalRiderLandsWithoutFallDamage(final GameTestHelper helper) {
         MagicCarpetGameTests.survivalRiderLandsWithoutFallDamage(helper);
     }
 
     @GameTest(skyAccess = true)
-    public void midAirDismountTakesFallDamage(GameTestHelper helper) {
+    public void midAirDismountTakesFallDamage(final GameTestHelper helper) {
         MagicCarpetGameTests.midAirDismountTakesFallDamage(helper);
     }
 
     @GameTest(skyAccess = true)
-    public void landingAddsNoDistanceFallenStatistic(GameTestHelper helper) {
+    public void landingAddsNoDistanceFallenStatistic(final GameTestHelper helper) {
         MagicCarpetGameTests.landingAddsNoDistanceFallenStatistic(helper);
     }
 
     @GameTest(skyAccess = true)
-    public void landingPlaysNoFallSound(GameTestHelper helper) {
+    public void landingPlaysNoFallSound(final GameTestHelper helper) {
         MagicCarpetGameTests.landingPlaysNoFallSound(helper);
     }
 }

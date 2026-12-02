@@ -58,11 +58,11 @@ public record CarpetTier(
                                     .apply(instance, CarpetTier::new));
 
     /** The tier of the entity type named {@code entityTypeId}. */
-    public static ResourceKey<CarpetTier> key(Identifier entityTypeId) {
+    public static ResourceKey<CarpetTier> key(final Identifier entityTypeId) {
         return ResourceKey.create(REGISTRY, entityTypeId);
     }
 
-    private static MapCodec<Double> positive(String name) {
+    private static MapCodec<Double> positive(final String name) {
         return Codec.DOUBLE
                 .validate(
                         value ->

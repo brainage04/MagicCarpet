@@ -17,13 +17,13 @@ import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 
 @Mod(value = MagicCarpet.MOD_ID, dist = Dist.CLIENT)
 public final class MagicCarpetNeoForgeClient {
-    public MagicCarpetNeoForgeClient(IEventBus modBus) {
+    public MagicCarpetNeoForgeClient(final IEventBus modBus) {
         modBus.addListener(this::registerRenderers);
         modBus.addListener(this::registerLayers);
         modBus.addListener(MagicCarpetNeoForgeClient::addCreativeItems);
     }
 
-    private void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+    private void registerRenderers(final EntityRenderersEvent.RegisterRenderers event) {
         for (EntityType<MagicCarpetEntity> type :
                 List.of(ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary())) {
             event.registerEntityRenderer(
@@ -31,18 +31,20 @@ public final class MagicCarpetNeoForgeClient {
         }
     }
 
-    private void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+    private void registerLayers(final EntityRenderersEvent.RegisterLayerDefinitions event) {
         for (int shape = 0; shape < MagicCarpetEntityRenderer.MODEL_LAYERS.size(); shape++) {
-            int layerShape = shape;
+            final int layerShape = shape;
             event.registerLayerDefinition(
                     MagicCarpetEntityRenderer.MODEL_LAYERS.get(shape),
                     () -> MagicCarpetEntityRenderer.createBodyLayer(layerShape));
         }
     }
 
-    private static void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
+    private static void addCreativeItems(final BuildCreativeModeTabContentsEvent event) {
         // A server without MagicCarpet gets none of its carpets offered (see ServerSupport).
-        if (!ServerSupport.serverHasMagicCarpet()) return;
+        if (!ServerSupport.serverHasMagicCarpet()) {
+            return;
+        }
         if (event.getTabKey().equals(CreativeModeTabs.TOOLS_AND_UTILITIES)) {
             event.accept(ModItems.basic());
             event.accept(ModItems.advanced());

@@ -16,10 +16,15 @@ import org.jetbrains.annotations.Nullable;
  * loops do (LocalPlayer.java:196-216), and stops when the rider leaves the carpet.
  */
 public class MagicCarpetFlightSound extends AbstractTickableSoundInstance {
+    // Vanilla exposes no volume-curve API (ElytraOnPlayerSoundInstance.java:28-45 in 26.3).
+    private static final double MIN_AUDIBLE_SPEED_SQR = 1.0E-7;
+    private static final float FULL_VOLUME_SPEED_SQR = 4.0F;
+    private static final float PITCH_VOLUME_THRESHOLD = 0.8F;
+
     private final LocalPlayer rider;
     private final MagicCarpetEntity carpet;
 
-    public MagicCarpetFlightSound(LocalPlayer rider, MagicCarpetEntity carpet) {
+    public MagicCarpetFlightSound(final LocalPlayer rider, final MagicCarpetEntity carpet) {
         super(
                 SoundEvents.ELYTRA_FLYING,
                 carpet.getSoundSource(),
@@ -35,8 +40,10 @@ public class MagicCarpetFlightSound extends AbstractTickableSoundInstance {
     }
 
     /** The elytra's volume for a movement of {@code speedSqr} squared blocks a tick. */
-    public static float volumeFor(double speedSqr) {
-        return speedSqr >= 1.0E-7 ? Mth.clamp((float) speedSqr / 4.0F, 0.0F, 1.0F) : 0.0F;
+    public static float volumeFor(final double speedSqr) {
+        return speedSqr >= MIN_AUDIBLE_SPEED_SQR
+                ? Mth.clamp((float) speedSqr / FULL_VOLUME_SPEED_SQR, 0.0F, 1.0F)
+                : 0.0F;
     }
 
     /**
@@ -49,7 +56,7 @@ public class MagicCarpetFlightSound extends AbstractTickableSoundInstance {
      * @param loopPlaying whether {@link #isPlaying} holds for that loop
      */
     public static boolean shouldStartLoop(
-            @Nullable Object playingCarpet, Object carpet, boolean loopPlaying) {
+            @Nullable final Object playingCarpet, final Object carpet, final boolean loopPlaying) {
         return playingCarpet != carpet || !loopPlaying;
     }
 
@@ -59,7 +66,7 @@ public class MagicCarpetFlightSound extends AbstractTickableSoundInstance {
      * ticks after a stop (SoundEngine.java:275-283, :430 in 26.3), so the stopped flag is what
      * makes a quick dismount and re-mount play again.
      */
-    public boolean isPlaying(SoundManager sounds) {
+    public boolean isPlaying(final SoundManager sounds) {
         return !this.isStopped() && sounds.isActive(this);
     }
 
@@ -97,6 +104,9 @@ public class MagicCarpetFlightSound extends AbstractTickableSoundInstance {
         this.y = this.carpet.getY();
         this.z = this.carpet.getZ();
         this.volume = volumeFor(this.carpet.getDrawnMovement().lengthSqr());
-        this.pitch = this.volume > 0.8F ? 1.0F + (this.volume - 0.8F) : 1.0F;
+        this.pitch =
+                this.volume > PITCH_VOLUME_THRESHOLD
+                        ? 1.0F + (this.volume - PITCH_VOLUME_THRESHOLD)
+                        : 1.0F;
     }
 }

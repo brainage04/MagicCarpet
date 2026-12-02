@@ -22,10 +22,10 @@ public final class NeoForgePlatform {
     private static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(Registries.ITEM, MagicCarpet.MOD_ID);
 
-    public static void register(IEventBus modBus) {
-        var basic = entityType("basic_magic_carpet");
-        var advanced = entityType("advanced_magic_carpet");
-        var legendary = entityType("legendary_magic_carpet");
+    public static void register(final IEventBus modBus) {
+        final var basic = entityType("basic_magic_carpet");
+        final var advanced = entityType("advanced_magic_carpet");
+        final var legendary = entityType("legendary_magic_carpet");
         ModEntities.register(basic, advanced, legendary);
         ModItems.register(
                 item("basic_magic_carpet", basic),
@@ -37,7 +37,7 @@ public final class NeoForgePlatform {
     }
 
     private static DeferredHolder<EntityType<?>, EntityType<MagicCarpetEntity>> entityType(
-            String path) {
+            final String path) {
         return ENTITIES.register(
                 path,
                 () ->
@@ -50,7 +50,8 @@ public final class NeoForgePlatform {
     }
 
     private static DeferredHolder<Item, MagicCarpetItem> item(
-            String path, DeferredHolder<EntityType<?>, EntityType<MagicCarpetEntity>> type) {
+            final String path,
+            final DeferredHolder<EntityType<?>, EntityType<MagicCarpetEntity>> type) {
         return ITEMS.register(
                 path,
                 () ->
@@ -65,7 +66,7 @@ public final class NeoForgePlatform {
                                         .stacksTo(1)));
     }
 
-    private static void addTierRegistry(NewDatapackRegistryEvent event) {
+    private static void addTierRegistry(final NewDatapackRegistryEvent event) {
         event.worldRegistry(CarpetTier.REGISTRY, CarpetTier.CODEC, CarpetTier.CODEC);
     }
 }

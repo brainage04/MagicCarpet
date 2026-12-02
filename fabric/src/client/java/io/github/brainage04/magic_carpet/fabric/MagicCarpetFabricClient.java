@@ -23,7 +23,7 @@ public final class MagicCarpetFabricClient implements ClientModInitializer {
             EntityRenderers.register(type, context -> new MagicCarpetEntityRenderer(context, type));
         }
         for (int shape = 0; shape < MagicCarpetEntityRenderer.MODEL_LAYERS.size(); shape++) {
-            int layerShape = shape;
+            final int layerShape = shape;
             ModelLayerRegistry.registerModelLayer(
                     MagicCarpetEntityRenderer.MODEL_LAYERS.get(shape),
                     () -> MagicCarpetEntityRenderer.createBodyLayer(layerShape));
@@ -36,7 +36,9 @@ public final class MagicCarpetFabricClient implements ClientModInitializer {
                         e -> {
                             // A server without MagicCarpet gets none of its carpets offered (see
                             // ServerSupport).
-                            if (!ServerSupport.serverHasMagicCarpet()) return;
+                            if (!ServerSupport.serverHasMagicCarpet()) {
+                                return;
+                            }
                             e.accept(ModItems.basic());
                             e.accept(ModItems.advanced());
                             e.accept(ModItems.legendary());

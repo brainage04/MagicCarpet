@@ -59,7 +59,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The film of Magic Carpet's showcase: the three tiers side by side, then each tier twice, first
@@ -195,17 +195,17 @@ public final class MagicCarpetShowcase {
     private MagicCarpetShowcase() {}
 
     /** Server properties the film wants: chunks out to its horizon. */
-    public static Properties serverProperties(Properties properties) {
+    public static Properties serverProperties(final Properties properties) {
         properties.setProperty("view-distance", Integer.toString(RENDER_DISTANCE));
         return properties;
     }
 
     /** Places the saved runway under each tier's site, before the client joins. */
-    public static void buildStage(MinecraftServer server) {
-        ServerLevel level = server.overworld();
-        StructureTemplate runway = loadRunway(server);
+    public static void buildStage(final MinecraftServer server) {
+        final ServerLevel level = server.overworld();
+        final StructureTemplate runway = loadRunway(server);
         for (int site : List.of(BASIC_SITE, ADVANCED_SITE, LEGENDARY_SITE)) {
-            BlockPos corner = new BlockPos(site - RUNWAY_HALF_WIDTH, FLOOR_Y, RUNWAY_FAR_Z);
+            final BlockPos corner = new BlockPos(site - RUNWAY_HALF_WIDTH, FLOOR_Y, RUNWAY_FAR_Z);
             check(
                     runway.placeInWorld(
                             level,
@@ -230,7 +230,8 @@ public final class MagicCarpetShowcase {
     }
 
     /** Films the stages, in order. */
-    public static void film(ClientGameTestContext context, TestDedicatedServerContext server) {
+    public static void film(
+            final ClientGameTestContext context, final TestDedicatedServerContext server) {
         context.runOnClient(
                 client -> {
                     client.options.renderDistance().set(RENDER_DISTANCE);
@@ -280,11 +281,12 @@ public final class MagicCarpetShowcase {
      * The three tiers side by side, close enough that the shapes and the textures read, all in
      * frame from where the player stands.
      */
-    private static void tiers(ClientGameTestContext context, TestDedicatedServerContext server) {
+    private static void tiers(
+            final ClientGameTestContext context, final TestDedicatedServerContext server) {
         server.runOnServer(
                 minecraftServer -> {
-                    ServerPlayer player = player(minecraftServer);
-                    ServerLevel level = player.level();
+                    final ServerPlayer player = player(minecraftServer);
+                    final ServerLevel level = player.level();
                     resetPlayer(player);
                     player.getInventory().setItem(0, new ItemStack(ModItems.basic()));
                     player.getInventory().setItem(1, new ItemStack(ModItems.advanced()));
@@ -298,12 +300,12 @@ public final class MagicCarpetShowcase {
                             NORTH,
                             8.0F,
                             true);
-                    double[] xs = {-TIER_SPACING, 0.0D, TIER_SPACING};
-                    EntityType<?>[] types = {
+                    final double[] xs = {-TIER_SPACING, 0.0D, TIER_SPACING};
+                    final EntityType<?>[] types = {
                         ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary()
                     };
                     for (int tier = 0; tier < types.length; tier++) {
-                        MagicCarpetEntity carpet =
+                        final MagicCarpetEntity carpet =
                                 (MagicCarpetEntity)
                                         types[tier].create(level, EntitySpawnReason.COMMAND);
                         check(carpet != null, "Expected a registered carpet for " + types[tier]);
@@ -314,13 +316,13 @@ public final class MagicCarpetShowcase {
         arrive(context, TIERS_STAND);
         ClientGameTestPlayerActions.lookAt(context, tierPoint(0.0D));
 
-        String id = "magic_carpet.tiers";
+        final String id = "magic_carpet.tiers";
         caption(context, id);
         ClientGameTestStages.markStage(id);
         ClientGameTestWaits.holdFor(context, TIERS_MILLIS);
         server.runOnServer(
                 minecraftServer -> {
-                    List<MagicCarpetEntity> carpets =
+                    final List<MagicCarpetEntity> carpets =
                             player(minecraftServer)
                                     .level()
                                     .getEntitiesOfClass(
@@ -335,7 +337,7 @@ public final class MagicCarpetShowcase {
                     check(
                             carpets.size() == 3,
                             "The three tiers must stand side by side, found " + carpets.size());
-                    List<EntityType<?>> shown =
+                    final List<EntityType<?>> shown =
                             carpets.stream().map(MagicCarpetEntity::getType).toList();
                     for (EntityType<?> type :
                             List.of(
@@ -355,19 +357,19 @@ public final class MagicCarpetShowcase {
      * gets off with the sneak key. The next stage teleports the player before its caption.
      */
     private static void flight(
-            ClientGameTestContext context,
-            TestDedicatedServerContext server,
-            int site,
-            String id,
-            EntityType<?> type,
-            Item item,
-            double topSpeed) {
-        Vec3 stand = new Vec3(site + 0.5D, STAND_Y, CARPET_Z + MOUNT_DISTANCE);
-        int[] carpetId = new int[1];
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final int site,
+            final String id,
+            final EntityType<?> type,
+            final Item item,
+            final double topSpeed) {
+        final Vec3 stand = new Vec3(site + 0.5D, STAND_Y, CARPET_Z + MOUNT_DISTANCE);
+        final int[] carpetId = new int[1];
         server.runOnServer(
                 minecraftServer -> {
-                    ServerPlayer player = player(minecraftServer);
-                    ServerLevel level = player.level();
+                    final ServerPlayer player = player(minecraftServer);
+                    final ServerLevel level = player.level();
                     resetPlayer(player);
                     player.getInventory().setItem(0, new ItemStack(item));
                     player.teleportTo(
@@ -376,7 +378,7 @@ public final class MagicCarpetShowcase {
                             .forEach(ItemEntity::discard);
                     level.getEntitiesOfClass(MagicCarpetEntity.class, siteBox(site))
                             .forEach(MagicCarpetEntity::discard);
-                    MagicCarpetEntity carpet =
+                    final MagicCarpetEntity carpet =
                             (MagicCarpetEntity) type.create(level, EntitySpawnReason.COMMAND);
                     check(carpet != null, "Expected a registered carpet for " + type);
                     carpet.setPos(site + 0.5D, CARPET_Y, CARPET_Z);
@@ -388,7 +390,7 @@ public final class MagicCarpetShowcase {
         ClientGameTestPlayerActions.requireVanillaInteractionRanges(context);
 
         context.runOnClient(client -> SOUNDS.clear());
-        String sneakId = id + ".sneak";
+        final String sneakId = id + ".sneak";
         caption(context, sneakId);
         ClientGameTestStages.markStage(sneakId);
         ClientGameTestWaits.holdFor(context, BEFORE_MILLIS);
@@ -462,15 +464,16 @@ public final class MagicCarpetShowcase {
 
         // The player keeps the direction it clicked in: north, and a little down, so the carpet
         // sits in the lower frame and the ground shows the speed.
-        RiderWatch watch =
+        final RiderWatch watch =
                 new RiderWatch(carpetId[0], context.computeOnClient(client -> SOUNDS.flight));
         context.getInput().holdKey(options -> options.keyUp);
         try {
             watch.holdFor(context, FLY_MILLIS);
-            double before = alongZ(server);
-            double ticksBefore = gameTime(server);
+            final double before = alongZ(server);
+            final double ticksBefore = gameTime(server);
             watch.waitTicks(context, SPEED_WINDOW_TICKS);
-            double measured = Math.abs(alongZ(server) - before) / (gameTime(server) - ticksBefore);
+            final double measured =
+                    Math.abs(alongZ(server) - before) / (gameTime(server) - ticksBefore);
             check(
                     Math.abs(measured - topSpeed) <= topSpeed * SPEED_TOLERANCE,
                     type
@@ -484,7 +487,7 @@ public final class MagicCarpetShowcase {
             context.getInput().releaseKey(options -> options.keyJump);
             server.runOnServer(
                     minecraftServer -> {
-                        double height = player(minecraftServer).getVehicle().getY();
+                        final double height = player(minecraftServer).getVehicle().getY();
                         check(
                                 height > CARPET_Y + 1.0D,
                                 "Held jump must lift " + type + ", held at " + height);
@@ -494,10 +497,10 @@ public final class MagicCarpetShowcase {
         }
         watch.holdFor(context, LEVEL_MILLIS);
         context.getInput().releaseKey(options -> options.keyUp);
-        double movingOnRelease = alongZ(server);
-        double releasedAt = gameTime(server);
+        final double movingOnRelease = alongZ(server);
+        final double releasedAt = gameTime(server);
         watch.holdFor(context, 100L);
-        double coasted =
+        final double coasted =
                 Math.abs(alongZ(server) - movingOnRelease) / (gameTime(server) - releasedAt);
         check(
                 coasted > topSpeed * 0.2D,
@@ -510,16 +513,16 @@ public final class MagicCarpetShowcase {
         watch.holdFor(context, COAST_MILLIS);
         server.runOnServer(
                 minecraftServer -> {
-                    ServerPlayer player = player(minecraftServer);
+                    final ServerPlayer player = player(minecraftServer);
                     check(
                             player.getVehicle() != null && player.getVehicle().getType() == type,
                             "The rider must stay on " + type + " through the coast");
                     checkNoItemsAt(player.level(), site);
                 });
 
-        float fromPitch = context.computeOnClient(client -> client.player.getXRot());
+        final float fromPitch = context.computeOnClient(client -> client.player.getXRot());
         for (int tick = 1; tick <= LOOK_DOWN_TICKS; tick++) {
-            float pitch =
+            final float pitch =
                     Mth.lerp((float) tick / LOOK_DOWN_TICKS, fromPitch, CarpetMotion.DIVE_PITCH);
             context.runOnClient(client -> client.player.setXRot(pitch));
             watch.tick(context);
@@ -537,7 +540,7 @@ public final class MagicCarpetShowcase {
         }
         server.runOnServer(
                 minecraftServer -> {
-                    Entity carpet = player(minecraftServer).getVehicle();
+                    final Entity carpet = player(minecraftServer).getVehicle();
                     check(
                             Math.abs(carpet.getY() - STAND_Y) < 1.0E-3D
                                     && !carpet.level()
@@ -564,7 +567,7 @@ public final class MagicCarpetShowcase {
         ClientGameTestWaits.holdFor(context, STEPPED_OFF_MILLIS);
         server.runOnServer(
                 minecraftServer -> {
-                    ServerPlayer player = player(minecraftServer);
+                    final ServerPlayer player = player(minecraftServer);
                     check(
                             player.getVehicle() == null
                                     && player.onGround()
@@ -586,11 +589,11 @@ public final class MagicCarpetShowcase {
      * shows in the film.
      */
     private static void assertAPassengerUpdateKeepsOneWind(
-            ClientGameTestContext context, RiderWatch watch) {
-        int before = context.computeOnClient(client -> SOUNDS.flightStarts);
+            final ClientGameTestContext context, final RiderWatch watch) {
+        final int before = context.computeOnClient(client -> SOUNDS.flightStarts);
         context.runOnClient(
                 client -> {
-                    Entity carpet = client.player.getVehicle();
+                    final Entity carpet = client.player.getVehicle();
                     check(carpet != null, "The rider must hold a carpet at a passenger update");
                     client.getConnection()
                             .handleSetEntityPassengersPacket(
@@ -622,50 +625,50 @@ public final class MagicCarpetShowcase {
         private float loudest;
         private float volumeError;
 
-        private RiderWatch(int carpetId, MagicCarpetFlightSound sound) {
+        private RiderWatch(final int carpetId, final MagicCarpetFlightSound sound) {
             this.carpetId = carpetId;
             this.sound = sound;
         }
 
-        private void holdFor(ClientGameTestContext context, long millis) {
-            long end = System.currentTimeMillis() + millis;
+        private void holdFor(final ClientGameTestContext context, final long millis) {
+            final long end = System.currentTimeMillis() + millis;
             while (System.currentTimeMillis() < end) {
-                tick(context);
+                this.tick(context);
             }
         }
 
-        private void waitTicks(ClientGameTestContext context, int ticks) {
+        private void waitTicks(final ClientGameTestContext context, final int ticks) {
             for (int tick = 0; tick < ticks; tick++) {
-                tick(context);
+                this.tick(context);
             }
         }
 
         private void untilServer(
-                ClientGameTestContext context,
-                TestDedicatedServerContext server,
-                Predicate<MinecraftServer> condition,
-                int timeoutTicks,
-                String description) {
+                final ClientGameTestContext context,
+                final TestDedicatedServerContext server,
+                final Predicate<MinecraftServer> condition,
+                final int timeoutTicks,
+                final String description) {
             for (int tick = 0; !server.computeOnServer(condition::test); tick++) {
                 check(tick < timeoutTicks, "Timed out waiting until " + description);
-                tick(context);
+                this.tick(context);
             }
         }
 
-        private void tick(ClientGameTestContext context) {
+        private void tick(final ClientGameTestContext context) {
             context.waitTick();
             context.runOnClient(
                     client -> {
-                        Entity vehicle = client.player.getVehicle();
+                        final Entity vehicle = client.player.getVehicle();
                         check(
                                 vehicle instanceof MagicCarpetEntity
                                         && vehicle.getId() == this.carpetId,
                                 "The player must ride the carpet through its flight");
-                        MagicCarpetEntity carpet = (MagicCarpetEntity) vehicle;
+                        final MagicCarpetEntity carpet = (MagicCarpetEntity) vehicle;
                         // The frame draws both at a point between the start and the end of the
                         // tick, and both move in a straight line, so the two ends bound the gap.
                         for (float partialTick : new float[] {0.0F, 1.0F}) {
-                            double gap =
+                            final double gap =
                                     carpet.getPosition(partialTick)
                                             .subtract(client.player.getPosition(partialTick))
                                             .horizontalDistance();
@@ -674,7 +677,7 @@ public final class MagicCarpetShowcase {
                         if (carpet.getPosition(0.0F).distanceToSqr(carpet.position()) > 1.0E-6D) {
                             this.movingTicks++;
                         }
-                        float tiltStep =
+                        final float tiltStep =
                                 Math.max(
                                         Math.abs(carpet.renderPitch - carpet.prevRenderPitch),
                                         Math.abs(carpet.renderRoll - carpet.prevRenderRoll));
@@ -682,7 +685,7 @@ public final class MagicCarpetShowcase {
                         check(
                                 client.getSoundManager().isActive(this.sound),
                                 "The wind must play through the flight");
-                        float volume = this.sound.speedVolume();
+                        final float volume = this.sound.speedVolume();
                         this.loudest = Math.max(this.loudest, volume);
                         this.volumeError =
                                 Math.max(
@@ -695,7 +698,7 @@ public final class MagicCarpetShowcase {
                     });
         }
 
-        private void verify(EntityType<?> type, double topSpeed) {
+        private void verify(final EntityType<?> type, final double topSpeed) {
             MagicCarpet.LOGGER.info(
                     "Flight of {}: moved in {} ticks, widest carpet-to-rider gap {} blocks,"
                             + " steepest tilt step {} degrees, loudest wind {}, wind volume off by"
@@ -729,7 +732,8 @@ public final class MagicCarpetShowcase {
                             + this.volumeError);
             // The speed check above holds top speed to within 5 %, so the wind must reach at
             // least the volume of 90 % of that speed.
-            float expected = MagicCarpetFlightSound.volumeFor(Math.pow(topSpeed * 0.9D, 2.0D));
+            final float expected =
+                    MagicCarpetFlightSound.volumeFor(Math.pow(topSpeed * 0.9D, 2.0D));
             check(
                     this.loudest >= expected,
                     type
@@ -751,7 +755,8 @@ public final class MagicCarpetShowcase {
         private int flightStarts;
 
         @Override
-        public void onPlaySound(SoundInstance sound, WeighedSoundEvents events, float range) {
+        public void onPlaySound(
+                final SoundInstance sound, final WeighedSoundEvents events, final float range) {
             this.started.add(sound.getIdentifier());
             if (sound instanceof MagicCarpetFlightSound wind) {
                 this.flight = wind;
@@ -759,7 +764,7 @@ public final class MagicCarpetShowcase {
             }
         }
 
-        private boolean heard(SoundEvent event) {
+        private boolean heard(final SoundEvent event) {
             return this.started.contains(event.location());
         }
 
@@ -771,7 +776,7 @@ public final class MagicCarpetShowcase {
     }
 
     /** Waits until the client stands where the server put it, with the scene loaded and drawn. */
-    private static void arrive(ClientGameTestContext context, Vec3 stand) {
+    private static void arrive(final ClientGameTestContext context, final Vec3 stand) {
         context.waitFor(
                 client ->
                         client.level.dimension() == Level.OVERWORLD
@@ -791,10 +796,10 @@ public final class MagicCarpetShowcase {
         ClientGameTestWaits.waitForRenderSettled(context, 15, LOAD_TIMEOUT_TICKS);
     }
 
-    private static StructureTemplate loadRunway(MinecraftServer server) {
+    private static StructureTemplate loadRunway(final MinecraftServer server) {
         try (InputStream stream = MagicCarpetShowcase.class.getResourceAsStream(RUNWAY)) {
             check(stream != null, "The runway structure is missing: " + RUNWAY);
-            StructureTemplate template = new StructureTemplate();
+            final StructureTemplate template = new StructureTemplate();
             template.load(
                     server.registryAccess().lookupOrThrow(Registries.BLOCK),
                     NbtIo.readCompressed(stream, NbtAccounter.unlimitedHeap()));
@@ -804,41 +809,41 @@ public final class MagicCarpetShowcase {
         }
     }
 
-    private static Vec3 tierPoint(double x) {
+    private static Vec3 tierPoint(final double x) {
         return new Vec3(x, CARPET_Y + 0.15D, TIERS_Z);
     }
 
-    private static Vec3 carpetPoint(int site) {
+    private static Vec3 carpetPoint(final int site) {
         return new Vec3(site + 0.5D, CARPET_Y + 0.15D, CARPET_Z);
     }
 
-    private static double alongZ(TestDedicatedServerContext server) {
+    private static double alongZ(final TestDedicatedServerContext server) {
         return server.computeOnServer(
                 minecraftServer -> player(minecraftServer).getVehicle().getZ());
     }
 
-    private static double gameTime(TestDedicatedServerContext server) {
+    private static double gameTime(final TestDedicatedServerContext server) {
         return server.computeOnServer(
                 minecraftServer -> player(minecraftServer).level().getGameTime());
     }
 
-    private static void caption(ClientGameTestContext context, String id) {
-        String[] text = CAPTIONS.get(id);
+    private static void caption(final ClientGameTestContext context, final String id) {
+        final String[] text = CAPTIONS.get(id);
         check(text != null, "No caption is recorded for stage " + id);
         ClientGameTestRecorder.showStep(context, id, text[0], text[1]);
         context.waitTicks(CAPTION_LEAD_TICKS);
     }
 
     private static Map<String, String[]> loadCaptions() {
-        String resource = "/magic_carpet-captions.json";
+        final String resource = "/magic_carpet-captions.json";
         try (InputStream stream = MagicCarpetShowcase.class.getResourceAsStream(resource)) {
             check(stream != null, "The recording captions are missing: " + resource);
-            JsonObject root =
+            final JsonObject root =
                     JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8))
                             .getAsJsonObject();
-            Map<String, String[]> captions = new HashMap<>();
+            final Map<String, String[]> captions = new HashMap<>();
             for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
-                JsonObject text = entry.getValue().getAsJsonObject();
+                final JsonObject text = entry.getValue().getAsJsonObject();
                 captions.put(
                         entry.getKey(),
                         new String[] {
@@ -851,7 +856,7 @@ public final class MagicCarpetShowcase {
         }
     }
 
-    private static void resetPlayer(ServerPlayer player) {
+    private static void resetPlayer(final ServerPlayer player) {
         player.stopRiding();
         player.getInventory().clearContent();
         player.getInventory().setSelectedSlot(EMPTY_SLOT);
@@ -864,28 +869,28 @@ public final class MagicCarpetShowcase {
         player.removeAllEffects();
     }
 
-    private static AABB siteBox(int site) {
+    private static AABB siteBox(final int site) {
         return new AABB(site - 10, FLOOR_Y - 2, -12, site + 10, FLOOR_Y + 24, 12);
     }
 
-    private static void checkNoItemsAt(ServerLevel level, int site) {
-        List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, siteBox(site));
+    private static void checkNoItemsAt(final ServerLevel level, final int site) {
+        final List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, siteBox(site));
         check(items.isEmpty(), "No drop may stay in the world at site " + site + ": " + items);
     }
 
-    private static ServerPlayer player(MinecraftServer server) {
+    private static ServerPlayer player(final MinecraftServer server) {
         return server.getPlayerList().getPlayers().getFirst();
     }
 
-    private static void command(MinecraftServer server, String command) {
-        CommandSourceStack source =
+    private static void command(final MinecraftServer server, final String command) {
+        final CommandSourceStack source =
                 server.createCommandSourceStack()
                         .withPermission(PermissionSet.ALL_PERMISSIONS)
                         .withSuppressedOutput();
         server.getCommands().performPrefixedCommand(source, command);
     }
 
-    private static void check(boolean condition, String message) {
+    private static void check(final boolean condition, final String message) {
         if (!condition) {
             throw new AssertionError(message);
         }

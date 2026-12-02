@@ -9,9 +9,9 @@ public final class ModItems {
     private static Supplier<? extends Item> legendary;
 
     public static void register(
-            Supplier<? extends Item> basic,
-            Supplier<? extends Item> advanced,
-            Supplier<? extends Item> legendary) {
+            final Supplier<? extends Item> basic,
+            final Supplier<? extends Item> advanced,
+            final Supplier<? extends Item> legendary) {
         ModItems.basic = basic;
         ModItems.advanced = advanced;
         ModItems.legendary = legendary;
