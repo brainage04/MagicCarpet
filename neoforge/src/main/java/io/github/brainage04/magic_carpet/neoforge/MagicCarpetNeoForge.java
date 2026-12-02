@@ -6,7 +6,7 @@ import net.neoforged.fml.common.Mod;
 
 @Mod(MagicCarpet.MOD_ID)
 public final class MagicCarpetNeoForge {
-    public MagicCarpetNeoForge(IEventBus modBus) {
+    public MagicCarpetNeoForge(final IEventBus modBus) {
         NeoForgePlatform.register(modBus);
         MagicCarpet.initialize();
     }

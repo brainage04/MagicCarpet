@@ -36,19 +36,19 @@ class CarpetTierTest {
 
     @Provide
     Arbitrary<CarpetTier> tiers() {
-        Arbitrary<Double> positive = Arbitraries.doubles().between(1.0E-6, 1.0E6).ofScale(9);
-        Arbitrary<Item> items = Arbitraries.of(BuiltInRegistries.ITEM.stream().toList());
-        Arbitrary<Double> component = Arbitraries.doubles().between(-10.0, 10.0);
-        Arbitrary<Vec3> vectors =
+        final Arbitrary<Double> positive = Arbitraries.doubles().between(1.0E-6, 1.0E6).ofScale(9);
+        final Arbitrary<Item> items = Arbitraries.of(BuiltInRegistries.ITEM.stream().toList());
+        final Arbitrary<Double> component = Arbitraries.doubles().between(-10.0, 10.0);
+        final Arbitrary<Vec3> vectors =
                 Combinators.combine(component, component, component).as(Vec3::new);
-        Arbitrary<ParticleOptions> particleOptions =
+        final Arbitrary<ParticleOptions> particleOptions =
                 Arbitraries.of(
                         ParticleTypes.PORTAL,
                         ParticleTypes.END_ROD,
                         ParticleTypes.FLAME,
                         ParticleTypes.CLOUD,
                         ParticleTypes.ENCHANT);
-        Arbitrary<Weighted<CarpetTier.Particle>> particles =
+        final Arbitrary<Weighted<CarpetTier.Particle>> particles =
                 Combinators.combine(
                                 particleOptions,
                                 vectors,
@@ -61,7 +61,7 @@ class CarpetTierTest {
                                                 new CarpetTier.Particle(
                                                         options, velocity, spread, trail),
                                                 weight));
-        Arbitrary<Boolean> flags = Arbitraries.of(true, false);
+        final Arbitrary<Boolean> flags = Arbitraries.of(true, false);
         return Combinators.combine(
                         positive,
                         positive,
@@ -72,23 +72,24 @@ class CarpetTierTest {
     }
 
     @Property
-    void aTierSurvivesARoundTripThroughJson(@ForAll("tiers") CarpetTier tier) {
-        JsonElement written = CarpetTier.CODEC.encodeStart(JsonOps.INSTANCE, tier).getOrThrow();
-        JsonElement reread = JsonParser.parseString(written.toString());
+    void aTierSurvivesARoundTripThroughJson(@ForAll("tiers") final CarpetTier tier) {
+        final JsonElement written =
+                CarpetTier.CODEC.encodeStart(JsonOps.INSTANCE, tier).getOrThrow();
+        final JsonElement reread = JsonParser.parseString(written.toString());
         assertEquals(tier, CarpetTier.CODEC.parse(JsonOps.INSTANCE, reread).getOrThrow());
     }
 
     @Property
     void aSpeedOrTimeOfZeroOrLessIsRefused(
-            @ForAll("tiers") CarpetTier tier,
-            @ForAll @DoubleRange(min = -1.0E6, max = 0.0) double value) {
+            @ForAll("tiers") final CarpetTier tier,
+            @ForAll @DoubleRange(min = -1.0E6, max = 0.0) final double value) {
         assertRefused(tier, "max_speed", value);
         assertRefused(tier, "acceleration_time", value);
     }
 
     @Example
     void anEndlessSpeedOrTimeIsRefused() {
-        CarpetTier tier =
+        final CarpetTier tier =
                 new CarpetTier(1.0, 1.0, Items.STICK, WeightedList.of(), CarpetTier.Model.PLAIN);
         for (double value :
                 new double[] {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY}) {
@@ -99,10 +100,10 @@ class CarpetTierTest {
 
     @Example
     void particlesAndModelMayBeLeftOut() {
-        JsonElement json =
+        final JsonElement json =
                 JsonParser.parseString(
                         "{\"max_speed\": 0.8, \"acceleration_time\": 2.0, \"drop_item\": \"minecraft:stick\"}");
-        CarpetTier tier = CarpetTier.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        final CarpetTier tier = CarpetTier.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
         assertEquals(
                 new CarpetTier(0.8, 2.0, Items.STICK, WeightedList.of(), CarpetTier.Model.PLAIN),
                 tier);
@@ -110,12 +111,12 @@ class CarpetTierTest {
 
     @Example
     void aParticleKeepsItsWeight() {
-        JsonElement json =
+        final JsonElement json =
                 JsonParser.parseString(
                         "{\"max_speed\": 1, \"acceleration_time\": 1, \"drop_item\": \"minecraft:stick\","
                                 + " \"particles\": [{\"weight\": 3, \"particle\": {\"type\": \"minecraft:portal\"},"
                                 + " \"trail\": 0.05}]}");
-        CarpetTier tier = CarpetTier.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        final CarpetTier tier = CarpetTier.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
         assertEquals(
                 List.of(
                         new Weighted<>(
@@ -125,11 +126,12 @@ class CarpetTierTest {
                 tier.particles().unwrap());
     }
 
-    private static void assertRefused(CarpetTier tier, String field, double value) {
-        JsonObject json =
+    private static void assertRefused(
+            final CarpetTier tier, final String field, final double value) {
+        final JsonObject json =
                 CarpetTier.CODEC.encodeStart(JsonOps.INSTANCE, tier).getOrThrow().getAsJsonObject();
         json.addProperty(field, value);
-        DataResult<CarpetTier> result = CarpetTier.CODEC.parse(JsonOps.INSTANCE, json);
+        final DataResult<CarpetTier> result = CarpetTier.CODEC.parse(JsonOps.INSTANCE, json);
         assertTrue(result.isError(), field + " " + value + " was accepted");
     }
 }

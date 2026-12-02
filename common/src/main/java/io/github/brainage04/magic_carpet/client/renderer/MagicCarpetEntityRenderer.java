@@ -21,7 +21,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Draws every carpet tier. The texture comes from the entity type's name ({@code
@@ -31,6 +31,10 @@ import org.jspecify.annotations.NonNull;
  */
 public class MagicCarpetEntityRenderer
         extends EntityRenderer<MagicCarpetEntity, MagicCarpetEntityRenderState> {
+    private static final float MODEL_YAW_OFFSET = 180.0F;
+    private static final int ANIMATION_OFFSET_MULTIPLIER = 37;
+    private static final int ANIMATION_OFFSET_PERIOD = 1000;
+
     /** One model layer per combination of tassels and curls, indexed by {@link #shape}. */
     public static final List<ModelLayerLocation> MODEL_LAYERS =
             List.of(
@@ -44,50 +48,51 @@ public class MagicCarpetEntityRenderer
     private final RenderType emissiveRenderType;
 
     public MagicCarpetEntityRenderer(
-            EntityRendererProvider.Context context, EntityType<MagicCarpetEntity> type) {
+            final EntityRendererProvider.Context context,
+            final EntityType<MagicCarpetEntity> type) {
         super(context);
         for (int shape = 0; shape < this.models.length; shape++) {
             this.models[shape] =
                     new MagicCarpetEntityModel(context.bakeLayer(MODEL_LAYERS.get(shape)));
         }
-        Identifier name = EntityType.getKey(type);
+        final Identifier name = EntityType.getKey(type);
         this.renderType = this.models[0].renderType(texture(name, ""));
         this.emissiveRenderType = RenderTypes.eyes(texture(name, "_glow"));
     }
 
     /** The body layer of the shape at {@code shape} in {@link #MODEL_LAYERS}. */
-    public static LayerDefinition createBodyLayer(int shape) {
+    public static LayerDefinition createBodyLayer(final int shape) {
         return MagicCarpetEntityModel.createBodyLayer((shape & 1) != 0, (shape & 2) != 0);
     }
 
     /** The index in {@link #MODEL_LAYERS} of a tier's model. */
-    public static int shape(CarpetTier.Model model) {
+    public static int shape(final CarpetTier.Model model) {
         return (model.tassels() ? 1 : 0) | (model.curls() ? 2 : 0);
     }
 
-    private static ModelLayerLocation modelLayer(String shape) {
+    private static ModelLayerLocation modelLayer(final String shape) {
         return new ModelLayerLocation(
                 Identifier.fromNamespaceAndPath(MagicCarpet.MOD_ID, "magic_carpet"), shape);
     }
 
-    private static Identifier texture(Identifier name, String suffix) {
+    private static Identifier texture(final Identifier name, final String suffix) {
         return name.withPath(path -> "textures/entity/" + path + suffix + ".png");
     }
 
     @Override
     public void submit(
-            MagicCarpetEntityRenderState state,
-            PoseStack matrices,
-            SubmitNodeCollector queue,
-            @NonNull CameraRenderState cameraState) {
+            final MagicCarpetEntityRenderState state,
+            final PoseStack matrices,
+            final SubmitNodeCollector queue,
+            @NotNull final CameraRenderState cameraState) {
         matrices.pushPose();
 
         // DO NOT CHANGE THE ORDER OF THESE STATEMENTS
-        matrices.rotateDegrees(Axis.YP, 180.0F - state.yaw);
+        matrices.rotateDegrees(Axis.YP, MODEL_YAW_OFFSET - state.yaw);
         matrices.rotateDegrees(Axis.XP, state.pitch);
         matrices.rotateDegrees(Axis.ZP, state.roll);
 
-        MagicCarpetEntityModel model = this.models[state.shape];
+        final MagicCarpetEntityModel model = this.models[state.shape];
         queue.submitModel(
                 model,
                 state,
@@ -119,15 +124,18 @@ public class MagicCarpetEntityRenderer
 
     @Override
     public void extractRenderState(
-            MagicCarpetEntity entity, MagicCarpetEntityRenderState state, float tickDelta) {
+            final MagicCarpetEntity entity,
+            final MagicCarpetEntityRenderState state,
+            final float tickDelta) {
         super.extractRenderState(entity, state, tickDelta);
 
         state.yaw = entity.getYRot(tickDelta);
         state.pitch = Mth.rotLerp(tickDelta, entity.prevRenderPitch, entity.renderPitch);
         state.roll = Mth.rotLerp(tickDelta, entity.prevRenderRoll, entity.renderRoll);
         state.speed = Mth.lerp(tickDelta, entity.prevAnimationSpeed, entity.animationSpeed);
-        state.animationOffset = (entity.getId() * 37) % 1000;
-        CarpetTier.Model model = entity.tier().model();
+        state.animationOffset =
+                (entity.getId() * ANIMATION_OFFSET_MULTIPLIER) % ANIMATION_OFFSET_PERIOD;
+        final CarpetTier.Model model = entity.tier().model();
         state.shape = shape(model);
         state.glow = model.glow();
     }

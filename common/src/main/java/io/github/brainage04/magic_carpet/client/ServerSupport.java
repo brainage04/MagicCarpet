@@ -31,11 +31,13 @@ public final class ServerSupport {
     private ServerSupport() {}
 
     public static boolean serverHasMagicCarpet() {
-        if (Minecraft.getInstance().getConnection() == null) return true;
+        if (Minecraft.getInstance().getConnection() == null) {
+            return true;
+        }
         return BuiltInRegistries.ITEM.get(MAGIC_CARPETS).isPresent();
     }
 
-    public static boolean isMagicCarpetItem(ItemStack stack) {
+    public static boolean isMagicCarpetItem(final ItemStack stack) {
         return !stack.isEmpty()
                 && BuiltInRegistries.ITEM
                         .getKey(stack.getItem())
@@ -43,7 +45,7 @@ public final class ServerSupport {
                         .equals(MagicCarpet.MOD_ID);
     }
 
-    public static boolean isUnknownToServer(ItemStack stack) {
+    public static boolean isUnknownToServer(final ItemStack stack) {
         return isMagicCarpetItem(stack) && !serverHasMagicCarpet();
     }
 }

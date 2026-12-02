@@ -19,22 +19,22 @@ public abstract class LocalPlayerMixin {
     @Unique private @Nullable MagicCarpetFlightSound magic_carpet$flightSound;
 
     @Inject(method = "startRiding", at = @At("RETURN"))
-    private void magic_carpet$playFlightSound(
-            Entity entity,
-            boolean force,
-            boolean sendEventAndTriggers,
-            CallbackInfoReturnable<Boolean> cir) {
+    private void startRiding$playFlightSound(
+            final Entity entity,
+            final boolean force,
+            final boolean sendEventAndTriggers,
+            final CallbackInfoReturnable<Boolean> cir) {
         if (!cir.getReturnValueZ() || !(entity instanceof MagicCarpetEntity carpet)) {
             return;
         }
-        SoundManager sounds = Minecraft.getInstance().getSoundManager();
-        MagicCarpetFlightSound current = this.magic_carpet$flightSound;
+        final SoundManager sounds = Minecraft.getInstance().getSoundManager();
+        final MagicCarpetFlightSound current = this.magic_carpet$flightSound;
         if (current != null
                 && !MagicCarpetFlightSound.shouldStartLoop(
                         current.getCarpet(), carpet, current.isPlaying(sounds))) {
             return;
         }
-        MagicCarpetFlightSound wind =
+        final MagicCarpetFlightSound wind =
                 new MagicCarpetFlightSound((LocalPlayer) (Object) this, carpet);
         this.magic_carpet$flightSound = wind;
         sounds.play(wind);

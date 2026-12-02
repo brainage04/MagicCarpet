@@ -22,33 +22,38 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public class MagicCarpetItem extends Item {
+    private static final double PLACEMENT_OBSTRUCTION_REACH = 5.0;
+
     private final Supplier<? extends EntityType<MagicCarpetEntity>> entityType;
 
     public MagicCarpetItem(
-            Supplier<? extends EntityType<MagicCarpetEntity>> entityType, Properties settings) {
+            final Supplier<? extends EntityType<MagicCarpetEntity>> entityType,
+            final Properties settings) {
         super(settings);
         this.entityType = entityType;
     }
 
     @Override
-    public InteractionResult use(Level world, Player user, InteractionHand hand) {
-        ItemStack itemStack = user.getItemInHand(hand);
-        HitResult hitResult = getPlayerPOVHitResult(world, user, ClipContext.Fluid.ANY);
+    public InteractionResult use(final Level world, final Player user, final InteractionHand hand) {
+        final ItemStack itemStack = user.getItemInHand(hand);
+        final HitResult hitResult = getPlayerPOVHitResult(world, user, ClipContext.Fluid.ANY);
 
         if (hitResult.getType() == HitResult.Type.MISS) {
             return InteractionResult.PASS;
         } else {
-            Vec3 vec3d = user.getViewVector(1.0F);
-            List<Entity> list =
+            final Vec3 vec3d = user.getViewVector(1.0F);
+            final List<Entity> list =
                     world.getEntities(
                             user,
-                            user.getBoundingBox().expandTowards(vec3d.scale(5.0)).inflate(1.0),
+                            user.getBoundingBox()
+                                    .expandTowards(vec3d.scale(PLACEMENT_OBSTRUCTION_REACH))
+                                    .inflate(1.0),
                             EntitySelector.CAN_BE_PICKED);
 
             if (!list.isEmpty()) {
-                Vec3 vec3d2 = user.getEyePosition();
+                final Vec3 vec3d2 = user.getEyePosition();
                 for (Entity entity : list) {
-                    AABB box = entity.getBoundingBox().inflate(entity.getPickRadius());
+                    final AABB box = entity.getBoundingBox().inflate(entity.getPickRadius());
                     if (box.contains(vec3d2)) {
                         return InteractionResult.PASS;
                     }
@@ -56,7 +61,8 @@ public class MagicCarpetItem extends Item {
             }
 
             if (hitResult.getType() == HitResult.Type.BLOCK) {
-                MagicCarpetEntity entity = createEntity(world, hitResult, itemStack, user);
+                final MagicCarpetEntity entity =
+                        this.createEntity(world, hitResult, itemStack, user);
 
                 if (entity == null) {
                     return InteractionResult.FAIL;
@@ -79,10 +85,15 @@ public class MagicCarpetItem extends Item {
     }
 
     private MagicCarpetEntity createEntity(
-            Level world, HitResult hitResult, ItemStack stack, Player player) {
-        MagicCarpetEntity entity =
+            final Level world,
+            final HitResult hitResult,
+            final ItemStack stack,
+            final Player player) {
+        final MagicCarpetEntity entity =
                 this.entityType.get().create(world, EntitySpawnReason.SPAWN_ITEM_USE);
-        if (entity == null) return null;
+        if (entity == null) {
+            return null;
+        }
         entity.setPos(hitResult.getLocation());
 
         if (world instanceof ServerLevel serverWorld) {

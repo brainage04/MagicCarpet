@@ -63,18 +63,18 @@ import net.minecraft.world.phys.Vec3;
 public final class MagicCarpetGameTests {
     private MagicCarpetGameTests() {}
 
-    public static void sustainedMovement(GameTestHelper helper) {
-        ServerPlayer rider = mockRider(helper);
+    public static void sustainedMovement(final GameTestHelper helper) {
+        final ServerPlayer rider = mockRider(helper);
         try {
-            EntityType<?>[] types = {
+            final EntityType<?>[] types = {
                 ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary()
             };
-            double[] speeds = {0.6, 1.2, 2.4};
+            final double[] speeds = {0.6, 1.2, 2.4};
             for (int tier = 0; tier < types.length; tier++) {
-                MagicCarpetEntity carpet =
+                final MagicCarpetEntity carpet =
                         (MagicCarpetEntity)
                                 types[tier].create(helper.getLevel(), EntitySpawnReason.COMMAND);
-                Vec3 origin = helper.absoluteVec(new Vec3(3, 16, 3));
+                final Vec3 origin = helper.absoluteVec(new Vec3(3, 16, 3));
                 carpet.setPos(origin);
                 assertTrue(rider.startRiding(carpet), "Rider could not mount " + types[tier]);
                 rider.setYRot(0);
@@ -84,7 +84,9 @@ public final class MagicCarpetGameTests {
                 for (int tick = 0; tick < 160; tick++) {
                     carpet.setPos(origin);
                     carpet.tick();
-                    if (tick >= 140) distance += carpet.getZ() - origin.z;
+                    if (tick >= 140) {
+                        distance += carpet.getZ() - origin.z;
+                    }
                 }
                 assertNear(
                         speeds[tier] * 20,
@@ -127,12 +129,12 @@ public final class MagicCarpetGameTests {
         helper.succeed();
     }
 
-    public static void passengersAndFallDamage(GameTestHelper helper) {
-        MagicCarpetEntity carpet =
+    public static void passengersAndFallDamage(final GameTestHelper helper) {
+        final MagicCarpetEntity carpet =
                 ModEntities.basic().create(helper.getLevel(), EntitySpawnReason.COMMAND);
-        Sheep first = helper.spawn(EntityTypes.SHEEP, new BlockPos(2, 2, 2));
-        Sheep second = helper.spawn(EntityTypes.SHEEP, new BlockPos(4, 2, 2));
-        Sheep third = helper.spawn(EntityTypes.SHEEP, new BlockPos(6, 2, 2));
+        final Sheep first = helper.spawn(EntityTypes.SHEEP, new BlockPos(2, 2, 2));
+        final Sheep second = helper.spawn(EntityTypes.SHEEP, new BlockPos(4, 2, 2));
+        final Sheep third = helper.spawn(EntityTypes.SHEEP, new BlockPos(6, 2, 2));
         carpet.setPos(first.position());
         assertTrue(first.startRiding(carpet), "First passenger must mount");
         assertTrue(second.startRiding(carpet), "Second passenger must mount");
@@ -140,7 +142,7 @@ public final class MagicCarpetGameTests {
         assertTrue(
                 carpet.getControllingPassenger() == first,
                 "First passenger must control the carpet");
-        float health = first.getHealth();
+        final float health = first.getHealth();
         first.hurtServer(helper.getLevel(), first.damageSources().generic(), 2);
         assertNear(health - 2, first.getHealth(), 0, "Damage to a mounted passenger must apply");
         first.damageCooldownTime = 0;
@@ -154,12 +156,12 @@ public final class MagicCarpetGameTests {
         helper.succeed();
     }
 
-    public static void collision(GameTestHelper helper) {
-        BlockPos wall = new BlockPos(4, 2, 4);
+    public static void collision(final GameTestHelper helper) {
+        final BlockPos wall = new BlockPos(4, 2, 4);
         helper.setBlock(wall, Blocks.STONE);
-        MagicCarpetEntity carpet =
+        final MagicCarpetEntity carpet =
                 ModEntities.legendary().create(helper.getLevel(), EntitySpawnReason.COMMAND);
-        Vec3 start = helper.absoluteVec(new Vec3(4.5, 2, 1.5));
+        final Vec3 start = helper.absoluteVec(new Vec3(4.5, 2, 1.5));
         carpet.setPos(start);
         carpet.setDeltaMovement(0, 0, 2.4);
         carpet.tick();
@@ -179,8 +181,8 @@ public final class MagicCarpetGameTests {
      * reads the entry named like its entity type, a datapack file in the documented format parses,
      * and a top speed of 0 is refused.
      */
-    public static void tierData(GameTestHelper helper) {
-        Registry<CarpetTier> tiers =
+    public static void tierData(final GameTestHelper helper) {
+        final Registry<CarpetTier> tiers =
                 helper.getLevel().registryAccess().lookupOrThrow(CarpetTier.REGISTRY);
         assertTier(
                 helper,
@@ -238,22 +240,22 @@ public final class MagicCarpetGameTests {
                                         0.05),
                                 7)));
 
-        CarpetTier parsed =
+        final CarpetTier parsed =
                 CarpetTier.CODEC
                         .parse(
                                 JsonOps.INSTANCE,
                                 JsonParser.parseString(
                                         """
-                                        {
-                                          "max_speed": 1.0,
-                                          "acceleration_time": 0.25,
-                                          "drop_item": "minecraft:stick",
-                                          "particles": [
-                                            {"weight": 2, "particle": {"type": "minecraft:flame"}}
-                                          ],
-                                          "model": {"curls": true}
-                                        }
-                                        """))
+                                                {
+                                                  "max_speed": 1.0,
+                                                  "acceleration_time": 0.25,
+                                                  "drop_item": "minecraft:stick",
+                                                  "particles": [
+                                                    {"weight": 2, "particle": {"type": "minecraft:flame"}}
+                                                  ],
+                                                  "model": {"curls": true}
+                                                }
+                                                """))
                         .getOrThrow(message -> new AssertionError("Tier file: " + message));
         assertTrue(
                 parsed.maxSpeed() == 1.0
@@ -294,21 +296,21 @@ public final class MagicCarpetGameTests {
      * the same jar on both sides the client knows the mod's pack and reads its own copies of these
      * files instead of the sent contents (RegistrySynchronization.java:51-56, canSkipContents).
      */
-    public static void tierCodecRoundTrip(GameTestHelper helper) {
-        RegistryAccess registries = helper.getLevel().registryAccess();
-        RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
-        Registry<CarpetTier> tiers = registries.lookupOrThrow(CarpetTier.REGISTRY);
+    public static void tierCodecRoundTrip(final GameTestHelper helper) {
+        final RegistryAccess registries = helper.getLevel().registryAccess();
+        final RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        final Registry<CarpetTier> tiers = registries.lookupOrThrow(CarpetTier.REGISTRY);
         for (EntityType<MagicCarpetEntity> type :
                 List.of(ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary())) {
-            CarpetTier tier = tiers.getValueOrThrow(CarpetTier.key(EntityType.getKey(type)));
-            Tag encoded =
+            final CarpetTier tier = tiers.getValueOrThrow(CarpetTier.key(EntityType.getKey(type)));
+            final Tag encoded =
                     CarpetTier.CODEC
                             .encodeStart(ops, tier)
                             .getOrThrow(
                                     message ->
                                             new AssertionError(
                                                     "Encoding " + type + "'s tier: " + message));
-            CarpetTier decoded =
+            final CarpetTier decoded =
                     CarpetTier.CODEC
                             .parse(ops, encoded)
                             .getOrThrow(
@@ -332,15 +334,15 @@ public final class MagicCarpetGameTests {
     }
 
     private static void assertTier(
-            GameTestHelper helper,
-            Registry<CarpetTier> tiers,
-            EntityType<MagicCarpetEntity> type,
-            double maxSpeed,
-            double accelerationTime,
-            Item dropItem,
-            CarpetTier.Model model,
-            List<Weighted<CarpetTier.Particle>> particles) {
-        CarpetTier tier = tiers.getValueOrThrow(CarpetTier.key(EntityType.getKey(type)));
+            final GameTestHelper helper,
+            final Registry<CarpetTier> tiers,
+            final EntityType<MagicCarpetEntity> type,
+            final double maxSpeed,
+            final double accelerationTime,
+            final Item dropItem,
+            final CarpetTier.Model model,
+            final List<Weighted<CarpetTier.Particle>> particles) {
+        final CarpetTier tier = tiers.getValueOrThrow(CarpetTier.key(EntityType.getKey(type)));
         assertTrue(
                 tier.maxSpeed() == maxSpeed
                         && tier.accelerationTime() == accelerationTime
@@ -348,13 +350,14 @@ public final class MagicCarpetGameTests {
                         && tier.model().equals(model)
                         && tier.particles().unwrap().equals(particles),
                 "The shipped tier of " + type + " changed: " + tier);
-        MagicCarpetEntity carpet = type.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+        final MagicCarpetEntity carpet = type.create(helper.getLevel(), EntitySpawnReason.COMMAND);
         assertTrue(carpet.tier() == tier, "A " + type + " must fly by its own tier entry");
         carpet.discard();
     }
 
-    public static void crafting(GameTestHelper helper) {
-        Item wool = BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace("red_wool"));
+    public static void crafting(final GameTestHelper helper) {
+        final Item wool =
+                BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace("red_wool"));
         assertCrafts(
                 helper,
                 ModItems.basic(),
@@ -391,7 +394,7 @@ public final class MagicCarpetGameTests {
                 Items.SHULKER_SHELL,
                 Items.SHULKER_SHELL,
                 Items.SHULKER_SHELL);
-        CraftingInput incomplete =
+        final CraftingInput incomplete =
                 CraftingInput.of(
                         3,
                         3,
@@ -415,41 +418,42 @@ public final class MagicCarpetGameTests {
         helper.succeed();
     }
 
-    private static void assertCrafts(GameTestHelper helper, Item result, Item... ingredients) {
-        CraftingInput input =
+    private static void assertCrafts(
+            final GameTestHelper helper, final Item result, final Item... ingredients) {
+        final CraftingInput input =
                 CraftingInput.of(3, 3, Arrays.stream(ingredients).map(ItemStack::new).toList());
-        var recipe =
+        final var recipe =
                 helper.getLevel()
                         .getServer()
                         .getRecipeManager()
                         .getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
                         .orElseThrow(() -> new AssertionError("No crafting recipe for " + result));
-        ItemStack crafted = recipe.value().assemble(input);
+        final ItemStack crafted = recipe.value().assemble(input);
         assertTrue(
                 crafted.is(result) && crafted.getCount() == 1,
                 "Crafting must produce one " + result);
     }
 
-    public static void placement(GameTestHelper helper) {
-        Item[] items = {ModItems.basic(), ModItems.advanced(), ModItems.legendary()};
-        EntityType<?>[] types = {
+    public static void placement(final GameTestHelper helper) {
+        final Item[] items = {ModItems.basic(), ModItems.advanced(), ModItems.legendary()};
+        final EntityType<?>[] types = {
             ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary()
         };
         helper.setBlock(new BlockPos(3, 1, 3), Blocks.STONE);
         for (int tier = 0; tier < items.length; tier++) {
             for (GameType mode : new GameType[] {GameType.SURVIVAL, GameType.CREATIVE}) {
-                Player player = helper.makeMockPlayer(mode);
+                final Player player = helper.makeMockPlayer(mode);
                 mode.updatePlayerAbilities(player.getAbilities());
                 player.setPos(helper.absoluteVec(new Vec3(3.5, 3, 3.5)));
                 player.setXRot(90);
-                ItemStack held = new ItemStack(items[tier], 2);
+                final ItemStack held = new ItemStack(items[tier], 2);
                 held.set(DataComponents.CUSTOM_NAME, Component.literal("Flying rug"));
                 player.setItemInHand(InteractionHand.MAIN_HAND, held);
                 assertTrue(
                         items[tier].use(helper.getLevel(), player, InteractionHand.MAIN_HAND)
                                 == InteractionResult.SUCCESS,
                         "Carpet placement must succeed in " + mode);
-                var placed =
+                final var placed =
                         helper.getLevel()
                                 .getEntitiesOfClass(
                                         MagicCarpetEntity.class,
@@ -471,10 +475,10 @@ public final class MagicCarpetGameTests {
                 player.discard();
             }
         }
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(helper.absoluteVec(new Vec3(3.5, 3, 3.5)));
         player.setXRot(90);
-        ItemStack held = new ItemStack(ModItems.basic(), 2);
+        final ItemStack held = new ItemStack(ModItems.basic(), 2);
         player.setItemInHand(InteractionHand.MAIN_HAND, held);
         helper.setBlock(new BlockPos(2, 2, 3), Blocks.STONE);
         assertTrue(
@@ -489,23 +493,23 @@ public final class MagicCarpetGameTests {
         helper.succeed();
     }
 
-    public static void persistenceAndDrops(GameTestHelper helper) {
-        EntityType<?>[] types = {
+    public static void persistenceAndDrops(final GameTestHelper helper) {
+        final EntityType<?>[] types = {
             ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary()
         };
-        Item[] items = {ModItems.basic(), ModItems.advanced(), ModItems.legendary()};
+        final Item[] items = {ModItems.basic(), ModItems.advanced(), ModItems.legendary()};
         for (int tier = 0; tier < types.length; tier++) {
-            MagicCarpetEntity original =
+            final MagicCarpetEntity original =
                     (MagicCarpetEntity)
                             types[tier].create(helper.getLevel(), EntitySpawnReason.COMMAND);
             original.setPos(helper.absoluteVec(new Vec3(3.5, 3, 3.5)));
             original.setCustomName(Component.literal("Saved rug"));
             original.setDeltaMovement(0.2, 0.1, -0.3);
-            var output =
+            final var output =
                     TagValueOutput.createWithContext(
                             ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
             assertTrue(original.save(output), "Carpet must be saved");
-            MagicCarpetEntity restored =
+            final MagicCarpetEntity restored =
                     (MagicCarpetEntity)
                             types[tier].create(helper.getLevel(), EntitySpawnReason.LOAD);
             restored.load(
@@ -524,7 +528,7 @@ public final class MagicCarpetGameTests {
                     "Name must survive reload");
             restored.hurtServer(helper.getLevel(), restored.damageSources().generic(), 5);
             assertTrue(restored.isRemoved(), "Enough damage must destroy the carpet");
-            var drops =
+            final var drops =
                     helper.getLevel()
                             .getEntitiesOfClass(
                                     ItemEntity.class, restored.getBoundingBox().inflate(2));
@@ -543,13 +547,13 @@ public final class MagicCarpetGameTests {
         helper.succeed();
     }
 
-    public static void playerTakesControl(GameTestHelper helper) {
-        ServerPlayer rider = mockRider(helper);
-        MagicCarpetEntity carpet =
+    public static void playerTakesControl(final GameTestHelper helper) {
+        final ServerPlayer rider = mockRider(helper);
+        final MagicCarpetEntity carpet =
                 ModEntities.basic().create(helper.getLevel(), EntitySpawnReason.COMMAND);
-        Sheep sheep = EntityTypes.SHEEP.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+        final Sheep sheep = EntityTypes.SHEEP.create(helper.getLevel(), EntitySpawnReason.COMMAND);
         try {
-            Vec3 origin = helper.absoluteVec(new Vec3(3, 16, 3));
+            final Vec3 origin = helper.absoluteVec(new Vec3(3, 16, 3));
             carpet.setPos(origin);
             assertTrue(sheep.startRiding(carpet), "Mob must be able to board first");
             assertTrue(rider.startRiding(carpet), "Player must be able to join a mob");
@@ -582,12 +586,12 @@ public final class MagicCarpetGameTests {
      * carpet reads a sneaking player's click as "use what is in my hand", its own interaction
      * passes, and nothing is boarded.
      */
-    public static void mountRequiresAPlainUse(GameTestHelper helper) {
-        MagicCarpetEntity carpet =
+    public static void mountRequiresAPlainUse(final GameTestHelper helper) {
+        final MagicCarpetEntity carpet =
                 ModEntities.basic().create(helper.getLevel(), EntitySpawnReason.COMMAND);
         carpet.setPos(helper.absoluteVec(new Vec3(3, 2, 3)));
         assertTrue(helper.getLevel().addFreshEntity(carpet), "The carpet must be in the level");
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(carpet.position());
         try {
             player.setShiftKeyDown(true);
@@ -615,12 +619,12 @@ public final class MagicCarpetGameTests {
      * slows tick by tick, and comes to rest. Being slower to stop is what he asked for; stopping is
      * what keeps it from drifting forever.
      */
-    public static void releasedKeysCoastToAStop(GameTestHelper helper) {
-        ServerPlayer rider = mockRider(helper);
-        MagicCarpetEntity carpet =
+    public static void releasedKeysCoastToAStop(final GameTestHelper helper) {
+        final ServerPlayer rider = mockRider(helper);
+        final MagicCarpetEntity carpet =
                 ModEntities.advanced().create(helper.getLevel(), EntitySpawnReason.COMMAND);
         try {
-            Vec3 origin = helper.absoluteVec(new Vec3(3, 16, 3));
+            final Vec3 origin = helper.absoluteVec(new Vec3(3, 16, 3));
             carpet.setPos(origin);
             assertTrue(rider.startRiding(carpet), "Rider must mount");
             rider.setYRot(0);
@@ -630,13 +634,13 @@ public final class MagicCarpetGameTests {
                 carpet.setPos(origin);
                 carpet.tick();
             }
-            double flying = carpet.getDeltaMovement().horizontalDistance();
+            final double flying = carpet.getDeltaMovement().horizontalDistance();
             assertNear(1.2, flying, 0.02, "The forward key must reach the advanced top speed");
 
             rider.setLastClientInput(new Input(false, false, false, false, false, false, false));
             carpet.setPos(origin);
             carpet.tick();
-            double justReleased = carpet.getDeltaMovement().horizontalDistance();
+            final double justReleased = carpet.getDeltaMovement().horizontalDistance();
             assertTrue(
                     justReleased > flying * 0.85,
                     "Letting go must not stop the carpet at once, found " + justReleased);
@@ -671,13 +675,13 @@ public final class MagicCarpetGameTests {
      * access: otherwise the test gets a barrier ceiling 8 blocks above its floor
      * (TestInstanceBlockEntity.java:379-393 in 26.3).
      */
-    public static void survivalRiderLandsWithoutFallDamage(GameTestHelper helper) {
-        BlockPos floor = new BlockPos(3, 1, 3);
+    public static void survivalRiderLandsWithoutFallDamage(final GameTestHelper helper) {
+        final BlockPos floor = new BlockPos(3, 1, 3);
         placeFloor(helper, floor);
-        double floorTop = helper.absolutePos(floor).getY() + 1.0;
-        ServerPlayer rider = survivalRider(helper);
+        final double floorTop = helper.absolutePos(floor).getY() + 1.0;
+        final ServerPlayer rider = survivalRider(helper);
         try {
-            EntityType<?>[] types = {
+            final EntityType<?>[] types = {
                 ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary()
             };
             for (EntityType<?> type : types) {
@@ -695,22 +699,22 @@ public final class MagicCarpetGameTests {
     }
 
     private static void landRider(
-            GameTestHelper helper,
-            ServerPlayer rider,
-            EntityType<?> type,
-            BlockPos floor,
-            double floorTop,
-            int drop,
-            boolean dive) {
-        String landing = type + (dive ? " diving " : " descending ") + drop + " blocks";
-        MagicCarpetEntity carpet =
+            final GameTestHelper helper,
+            final ServerPlayer rider,
+            final EntityType<?> type,
+            final BlockPos floor,
+            final double floorTop,
+            final int drop,
+            final boolean dive) {
+        final String landing = type + (dive ? " diving " : " descending ") + drop + " blocks";
+        final MagicCarpetEntity carpet =
                 (MagicCarpetEntity) type.create(helper.getLevel(), EntitySpawnReason.COMMAND);
-        Vec3 start = helper.absoluteVec(Vec3.atBottomCenterOf(floor).add(0, 1 + drop, 0));
+        final Vec3 start = helper.absoluteVec(Vec3.atBottomCenterOf(floor).add(0, 1 + drop, 0));
         carpet.setPos(start);
         try {
             rider.setHealth(rider.getMaxHealth());
             assertTrue(rider.startRiding(carpet), "Rider could not mount " + type);
-            double impactSpeed = descend(rider, carpet, start, dive);
+            final double impactSpeed = descend(rider, carpet, start, dive);
             assertTrue(carpet.onGround(), landing + ": the carpet must reach the ground");
             assertNear(floorTop, carpet.getY(), 1.0E-6, landing + ": landing height");
             if (dive) {
@@ -741,12 +745,15 @@ public final class MagicCarpetGameTests {
      * horizontal speed on the last airborne tick.
      */
     private static double descend(
-            ServerPlayer rider, MagicCarpetEntity carpet, Vec3 start, boolean dive) {
+            final ServerPlayer rider,
+            final MagicCarpetEntity carpet,
+            final Vec3 start,
+            final boolean dive) {
         rider.setYRot(0);
         rider.setXRot(CarpetMotion.DIVE_PITCH + 15);
         rider.setLastClientInput(new Input(dive, false, false, false, true, false, false));
         if (dive) {
-            double speed = carpet.tier().maxSpeed();
+            final double speed = carpet.tier().maxSpeed();
             carpet.setDeltaMovement(0, -speed / 2, speed);
         }
         double impactSpeed = 0;
@@ -763,19 +770,19 @@ public final class MagicCarpetGameTests {
      * damage for the height between the dismount point and the ground. Needs sky access, like
      * {@link #survivalRiderLandsWithoutFallDamage}.
      */
-    public static void midAirDismountTakesFallDamage(GameTestHelper helper) {
-        BlockPos floor = new BlockPos(3, 1, 3);
+    public static void midAirDismountTakesFallDamage(final GameTestHelper helper) {
+        final BlockPos floor = new BlockPos(3, 1, 3);
         placeFloor(helper, floor);
-        double floorTop = helper.absolutePos(floor).getY() + 1.0;
-        ServerPlayer rider = survivalRider(helper);
-        MagicCarpetEntity carpet =
+        final double floorTop = helper.absolutePos(floor).getY() + 1.0;
+        final ServerPlayer rider = survivalRider(helper);
+        final MagicCarpetEntity carpet =
                 ModEntities.basic().create(helper.getLevel(), EntitySpawnReason.COMMAND);
         try {
             carpet.setPos(helper.absoluteVec(Vec3.atBottomCenterOf(floor).add(0, 11, 0)));
             assertTrue(rider.startRiding(carpet), "Rider must mount");
             rider.stopRiding();
-            double fallHeight = rider.getY() - floorTop;
-            int expectedDamage =
+            final double fallHeight = rider.getY() - floorTop;
+            final int expectedDamage =
                     Mth.floor(
                             fallHeight
                                     + 1.0E-6
@@ -808,27 +815,27 @@ public final class MagicCarpetGameTests {
      * falling with no carpet under it does pay the statistic. Needs sky access, like {@link
      * #survivalRiderLandsWithoutFallDamage}.
      */
-    public static void landingAddsNoDistanceFallenStatistic(GameTestHelper helper) {
-        BlockPos floor = new BlockPos(3, 1, 3);
+    public static void landingAddsNoDistanceFallenStatistic(final GameTestHelper helper) {
+        final BlockPos floor = new BlockPos(3, 1, 3);
         placeFloor(helper, floor);
-        RecordingRider rider = survivalRider(helper);
-        Stat<?> fallStatistic = Stats.CUSTOM.get(Stats.FALL_ONE_CM);
+        final RecordingRider rider = survivalRider(helper);
+        final Stat<?> fallStatistic = Stats.CUSTOM.get(Stats.FALL_ONE_CM);
         try {
-            EntityType<?>[] types = {
+            final EntityType<?>[] types = {
                 ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary()
             };
             for (EntityType<?> type : types) {
-                MagicCarpetEntity carpet =
+                final MagicCarpetEntity carpet =
                         (MagicCarpetEntity)
                                 type.create(helper.getLevel(), EntitySpawnReason.COMMAND);
-                Vec3 start = helper.absoluteVec(Vec3.atBottomCenterOf(floor).add(0, 21, 0));
+                final Vec3 start = helper.absoluteVec(Vec3.atBottomCenterOf(floor).add(0, 21, 0));
                 carpet.setPos(start);
                 try {
-                    int before = rider.getStats().getValue(fallStatistic);
+                    final int before = rider.getStats().getValue(fallStatistic);
                     assertTrue(rider.startRiding(carpet), "Rider could not mount " + type);
                     descend(rider, carpet, start, false);
                     assertTrue(carpet.onGround(), type + ": the carpet must reach the ground");
-                    int added = rider.getStats().getValue(fallStatistic) - before;
+                    final int added = rider.getStats().getValue(fallStatistic) - before;
                     assertTrue(
                             added == 0,
                             type
@@ -842,7 +849,7 @@ public final class MagicCarpetGameTests {
                 }
             }
 
-            int before = rider.getStats().getValue(fallStatistic);
+            final int before = rider.getStats().getValue(fallStatistic);
             rider.setHealth(rider.getMaxHealth());
             rider.setPos(helper.absoluteVec(Vec3.atBottomCenterOf(floor).add(0, 11, 0)));
             for (int tick = 0;
@@ -850,7 +857,7 @@ public final class MagicCarpetGameTests {
                     tick++) {
                 rider.doTick();
             }
-            int added = rider.getStats().getValue(fallStatistic) - before;
+            final int added = rider.getStats().getValue(fallStatistic) - before;
             assertTrue(
                     added > 0,
                     "Control: falling 11 blocks with no carpet must pay the distance fallen"
@@ -871,19 +878,19 @@ public final class MagicCarpetGameTests {
      * fall sound, the one a landing that hurts by more than four plays (LivingEntity.java:1683,
      * Player.java:1492). Needs sky access, like {@link #survivalRiderLandsWithoutFallDamage}.
      */
-    public static void landingPlaysNoFallSound(GameTestHelper helper) {
-        BlockPos floor = new BlockPos(3, 1, 3);
+    public static void landingPlaysNoFallSound(final GameTestHelper helper) {
+        final BlockPos floor = new BlockPos(3, 1, 3);
         placeFloor(helper, floor);
-        RecordingRider rider = survivalRider(helper);
+        final RecordingRider rider = survivalRider(helper);
         try {
-            EntityType<?>[] types = {
+            final EntityType<?>[] types = {
                 ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary()
             };
             for (EntityType<?> type : types) {
-                MagicCarpetEntity carpet =
+                final MagicCarpetEntity carpet =
                         (MagicCarpetEntity)
                                 type.create(helper.getLevel(), EntitySpawnReason.COMMAND);
-                Vec3 start = helper.absoluteVec(Vec3.atBottomCenterOf(floor).add(0, 21, 0));
+                final Vec3 start = helper.absoluteVec(Vec3.atBottomCenterOf(floor).add(0, 21, 0));
                 carpet.setPos(start);
                 try {
                     rider.setHealth(rider.getMaxHealth());
@@ -913,7 +920,7 @@ public final class MagicCarpetGameTests {
         helper.succeed();
     }
 
-    private static void placeFloor(GameTestHelper helper, BlockPos centre) {
+    private static void placeFloor(final GameTestHelper helper, final BlockPos centre) {
         for (int x = -2; x <= 2; x++) {
             for (int z = -2; z <= 2; z++) {
                 helper.setBlock(centre.offset(x, 0, z), Blocks.STONE);
@@ -925,13 +932,13 @@ public final class MagicCarpetGameTests {
      * ServerPlayer ignores all damage until its client reports that it has loaded the level
      * (ServerPlayer.java:1334, ServerGamePacketListenerImpl.java:2290 in 26.3).
      */
-    private static RecordingRider survivalRider(GameTestHelper helper) {
-        RecordingRider rider = mockRider(helper, GameType.SURVIVAL);
+    private static RecordingRider survivalRider(final GameTestHelper helper) {
+        final RecordingRider rider = mockRider(helper, GameType.SURVIVAL);
         rider.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
         return rider;
     }
 
-    private static RecordingRider mockRider(GameTestHelper helper) {
+    private static RecordingRider mockRider(final GameTestHelper helper) {
         return mockRider(helper, GameType.CREATIVE);
     }
 
@@ -940,9 +947,9 @@ public final class MagicCarpetGameTests {
      * and a connection, which that mock does not create: a riding ServerPlayer sends its passenger
      * packets through one. The mock stays out of the player list.
      */
-    private static RecordingRider mockRider(GameTestHelper helper, GameType gameType) {
-        RecordingRider rider = new RecordingRider(helper, gameType);
-        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+    private static RecordingRider mockRider(final GameTestHelper helper, final GameType gameType) {
+        final RecordingRider rider = new RecordingRider(helper, gameType);
+        final Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         new ServerGamePacketListenerImpl(
                 helper.getLevel().getServer(),
@@ -961,19 +968,19 @@ public final class MagicCarpetGameTests {
         final List<SoundEvent> sounds = new ArrayList<>();
         private final GameType gameType;
 
-        RecordingRider(GameTestHelper helper, GameType gameType) {
+        RecordingRider(final GameTestHelper helper, final GameType gameType) {
             super(
                     helper.getLevel().getServer(),
                     helper.getLevel(),
                     new GameProfile(UUID.randomUUID(), "test-mock-player"),
                     ClientInformation.createDefault());
             this.gameType = gameType;
-            gameType.updatePlayerAbilities(getAbilities());
+            gameType.updatePlayerAbilities(this.getAbilities());
         }
 
         @Override
         public GameType gameMode() {
-            return gameType;
+            return this.gameType;
         }
 
         @Override
@@ -982,18 +989,23 @@ public final class MagicCarpetGameTests {
         }
 
         @Override
-        public void playSound(SoundEvent sound, float volume, float pitch) {
-            sounds.add(sound);
+        public void playSound(final SoundEvent sound, final float volume, final float pitch) {
+            this.sounds.add(sound);
             super.playSound(sound, volume, pitch);
         }
     }
 
-    private static void assertTrue(boolean condition, String message) {
-        if (!condition) throw new AssertionError(message);
+    private static void assertTrue(final boolean condition, final String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
     }
 
     private static void assertNear(
-            double expected, double actual, double tolerance, String message) {
+            final double expected,
+            final double actual,
+            final double tolerance,
+            final String message) {
         if (Math.abs(expected - actual) > tolerance) {
             throw new AssertionError(message + ": expected " + expected + ", found " + actual);
         }

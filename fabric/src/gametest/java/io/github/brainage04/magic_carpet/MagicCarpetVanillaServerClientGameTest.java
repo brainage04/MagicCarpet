@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 @SuppressWarnings("UnstableApiUsage")
 public final class MagicCarpetVanillaServerClientGameTest implements FabricClientGameTest {
     @Override
-    public void runTest(ClientGameTestContext context) {
+    public void runTest(final ClientGameTestContext context) {
         VanillaServerClientGameTests.checkCreativeItems(
                 context,
                 VanillaServerClientGameTests.CreativeItems.of(

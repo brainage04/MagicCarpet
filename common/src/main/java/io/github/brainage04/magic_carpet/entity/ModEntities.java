@@ -6,14 +6,17 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
 public final class ModEntities {
+    private static final float CARPET_WIDTH = 1.5F;
+    private static final float CARPET_HEIGHT = .25F;
+
     private static Supplier<? extends EntityType<MagicCarpetEntity>> basic;
     private static Supplier<? extends EntityType<MagicCarpetEntity>> advanced;
     private static Supplier<? extends EntityType<MagicCarpetEntity>> legendary;
 
     public static void register(
-            Supplier<? extends EntityType<MagicCarpetEntity>> basic,
-            Supplier<? extends EntityType<MagicCarpetEntity>> advanced,
-            Supplier<? extends EntityType<MagicCarpetEntity>> legendary) {
+            final Supplier<? extends EntityType<MagicCarpetEntity>> basic,
+            final Supplier<? extends EntityType<MagicCarpetEntity>> advanced,
+            final Supplier<? extends EntityType<MagicCarpetEntity>> legendary) {
         ModEntities.basic = basic;
         ModEntities.advanced = advanced;
         ModEntities.legendary = legendary;
@@ -32,6 +35,7 @@ public final class ModEntities {
     }
 
     public static EntityType.Builder<MagicCarpetEntity> builder() {
-        return EntityType.Builder.of(MagicCarpetEntity::new, MobCategory.MISC).sized(1.5F, .25F);
+        return EntityType.Builder.of(MagicCarpetEntity::new, MobCategory.MISC)
+                .sized(CARPET_WIDTH, CARPET_HEIGHT);
     }
 }

@@ -19,25 +19,25 @@ public final class FabricPlatform {
     public void register() {
         DynamicRegistries.registerSynced(CarpetTier.REGISTRY, CarpetTier.CODEC);
 
-        EntityType<MagicCarpetEntity> basic = entityType("basic_magic_carpet");
-        EntityType<MagicCarpetEntity> advanced = entityType("advanced_magic_carpet");
-        EntityType<MagicCarpetEntity> legendary = entityType("legendary_magic_carpet");
+        final EntityType<MagicCarpetEntity> basic = entityType("basic_magic_carpet");
+        final EntityType<MagicCarpetEntity> advanced = entityType("advanced_magic_carpet");
+        final EntityType<MagicCarpetEntity> legendary = entityType("legendary_magic_carpet");
         ModEntities.register(() -> basic, () -> advanced, () -> legendary);
 
-        Item b = item("basic_magic_carpet", basic);
-        Item a = item("advanced_magic_carpet", advanced);
-        Item l = item("legendary_magic_carpet", legendary);
+        final Item b = item("basic_magic_carpet", basic);
+        final Item a = item("advanced_magic_carpet", advanced);
+        final Item l = item("legendary_magic_carpet", legendary);
         ModItems.register(() -> b, () -> a, () -> l);
     }
 
-    private static EntityType<MagicCarpetEntity> entityType(String path) {
+    private static EntityType<MagicCarpetEntity> entityType(final String path) {
         return Registry.register(
                 BuiltInRegistries.ENTITY_TYPE,
                 id(path),
                 ModEntities.builder().build(ResourceKey.create(Registries.ENTITY_TYPE, id(path))));
     }
 
-    private static Item item(String path, EntityType<MagicCarpetEntity> type) {
+    private static Item item(final String path, final EntityType<MagicCarpetEntity> type) {
         return Registry.register(
                 BuiltInRegistries.ITEM,
                 id(path),
@@ -48,7 +48,7 @@ public final class FabricPlatform {
                                 .setId(ResourceKey.create(Registries.ITEM, id(path)))));
     }
 
-    private static Identifier id(String path) {
+    private static Identifier id(final String path) {
         return Identifier.fromNamespaceAndPath(MagicCarpet.MOD_ID, path);
     }
 }

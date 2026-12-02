@@ -29,8 +29,8 @@ import net.minecraft.world.item.Items;
 @SuppressWarnings("UnstableApiUsage")
 public final class MagicCarpetClientGameTest implements FabricClientGameTest {
     @Override
-    public void runTest(ClientGameTestContext context) {
-        Properties serverProperties =
+    public void runTest(final ClientGameTestContext context) {
+        final Properties serverProperties =
                 MagicCarpetShowcase.serverProperties(ClientGameTestServers.flatServerProperties());
 
         ClientGameTestServers.withDedicatedServer(
@@ -49,17 +49,17 @@ public final class MagicCarpetClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    private static void verifyCreativeOnServerWithMagicCarpet(Minecraft client) {
+    private static void verifyCreativeOnServerWithMagicCarpet(final Minecraft client) {
         if (!ServerSupport.serverHasMagicCarpet()) {
             throw new AssertionError("The test server has MagicCarpet");
         }
         CreativeModeTabs.tryRebuildTabContents(
                 client.player.connection.enabledFeatures(), true, client.level.registryAccess());
-        CreativeModeTab tools =
+        final CreativeModeTab tools =
                 BuiltInRegistries.CREATIVE_MODE_TAB.getValueOrThrow(
                         CreativeModeTabs.TOOLS_AND_UTILITIES);
         for (Item item : List.of(ModItems.basic(), ModItems.advanced(), ModItems.legendary())) {
-            ItemStack stack = new ItemStack(item);
+            final ItemStack stack = new ItemStack(item);
             if (!ServerSupport.isMagicCarpetItem(stack)) {
                 throw new AssertionError(item + " must count as a MagicCarpet item");
             }
@@ -70,9 +70,9 @@ public final class MagicCarpetClientGameTest implements FabricClientGameTest {
         if (ServerSupport.isMagicCarpetItem(new ItemStack(Items.MOSS_CARPET))) {
             throw new AssertionError("Vanilla carpets are not MagicCarpet items");
         }
-        ItemStack previous = client.player.getInventory().getItem(0);
+        final ItemStack previous = client.player.getInventory().getItem(0);
         client.player.getInventory().setItem(0, new ItemStack(ModItems.basic()));
-        Hotbar hotbar = new Hotbar();
+        final Hotbar hotbar = new Hotbar();
         hotbar.storeFrom(client.player.getInventory(), client.level.registryAccess());
         client.player.getInventory().setItem(0, previous);
         if (!hotbar.load(client.level.registryAccess()).getFirst().is(ModItems.basic())) {
@@ -86,22 +86,24 @@ public final class MagicCarpetClientGameTest implements FabricClientGameTest {
      * nor curls, the advanced carpet has tassels only, and the legendary carpet has both and glows.
      * This is the negative that keeps the three tiers from rendering as the same carpet.
      */
-    private static void verifyTierModels(Minecraft client) {
-        List<EntityType<MagicCarpetEntity>> types =
+    private static void verifyTierModels(final Minecraft client) {
+        final List<EntityType<MagicCarpetEntity>> types =
                 List.of(ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary());
-        String[] names = {"Basic Magic Carpet", "Advanced Magic Carpet", "Legendary Magic Carpet"};
-        double[] speeds = {0.6, 1.2, 2.4};
-        boolean[] tassels = {false, true, true};
-        boolean[] curls = {false, false, true};
-        boolean[] glows = {false, false, true};
-        Registry<CarpetTier> tiers =
+        final String[] names = {
+            "Basic Magic Carpet", "Advanced Magic Carpet", "Legendary Magic Carpet"
+        };
+        final double[] speeds = {0.6, 1.2, 2.4};
+        final boolean[] tassels = {false, true, true};
+        final boolean[] curls = {false, false, true};
+        final boolean[] glows = {false, false, true};
+        final Registry<CarpetTier> tiers =
                 client.level.registryAccess().lookupOrThrow(CarpetTier.REGISTRY);
         for (int index = 0; index < types.size(); index++) {
-            EntityType<MagicCarpetEntity> type = types.get(index);
+            final EntityType<MagicCarpetEntity> type = types.get(index);
             if (!names[index].equals(type.getDescription().getString())) {
                 throw new AssertionError("Missing translated entity name for " + type);
             }
-            CarpetTier tier =
+            final CarpetTier tier =
                     tiers.getOptional(CarpetTier.key(EntityType.getKey(type)))
                             .orElseThrow(
                                     () ->
@@ -120,8 +122,11 @@ public final class MagicCarpetClientGameTest implements FabricClientGameTest {
     }
 
     private static void assertTierParts(
-            LayerDefinition layer, boolean tassels, boolean curls, String tier) {
-        ModelPart front = layer.bakeRoot().getChild("carpet").getChild("segment_0");
+            final LayerDefinition layer,
+            final boolean tassels,
+            final boolean curls,
+            final String tier) {
+        final ModelPart front = layer.bakeRoot().getChild("carpet").getChild("segment_0");
         if (front.hasChild("front_tassel_0") != tassels) {
             throw new AssertionError(
                     tassels
@@ -138,15 +143,15 @@ public final class MagicCarpetClientGameTest implements FabricClientGameTest {
 
     /** The idle hover and the flight ripple must differ, and the animation must not accumulate. */
     private static void verifyAnimation() {
-        var root = MagicCarpetEntityModel.createBodyLayer(true, true).bakeRoot();
-        var model = new MagicCarpetEntityModel(root);
-        var state = new MagicCarpetEntityRenderState();
+        final var root = MagicCarpetEntityModel.createBodyLayer(true, true).bakeRoot();
+        final var model = new MagicCarpetEntityModel(root);
+        final var state = new MagicCarpetEntityRenderState();
         state.ageInTicks = 20;
         model.setupAnim(state);
-        float idle = root.getChild("carpet").getChild("segment_7").y;
+        final float idle = root.getChild("carpet").getChild("segment_7").y;
         state.speed = 1;
         model.setupAnim(state);
-        float flying = root.getChild("carpet").getChild("segment_7").y;
+        final float flying = root.getChild("carpet").getChild("segment_7").y;
         if (Math.abs(idle - flying) < 0.01) {
             throw new AssertionError("Flight must change the carpet's ripple");
         }

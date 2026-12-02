@@ -1,5 +1,6 @@
 package io.github.brainage04.magic_carpet.entity.custom;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
@@ -10,6 +11,11 @@ public final class CarpetMotion {
     public static final float DIVE_PITCH = 45.0F;
 
     private static final double DECELERATION_TIME_MULTIPLIER = 2.0;
+    private static final double SMOOTHING_REMAINDER = 0.01;
+    private static final float CLIMB_PITCH = 15.0F;
+    private static final float LEVEL_FLIGHT_PITCH = 30.0F;
+    private static final float VERTICAL_PITCH_RANGE = 30.0F;
+    private static final float MAX_VERTICAL_SHARE = 0.50F;
 
     private CarpetMotion() {}
 
@@ -17,23 +23,27 @@ public final class CarpetMotion {
      * The share of the remaining way to a target speed that one tick covers, chosen so that {@code
      * seconds} of ticks cover 99 % of it.
      */
-    public static double smoothingFactor(double seconds) {
-        return 1.0 - Math.pow(0.01, 1.0 / (seconds * 20.0));
+    public static double smoothingFactor(final double seconds) {
+        return 1.0
+                - Math.pow(SMOOTHING_REMAINDER, 1.0 / (seconds * SharedConstants.TICKS_PER_SECOND));
     }
 
     /**
      * One tick from {@code current} towards {@code target}. Each axis that would get slower moves
      * at half the rate, so the carpet coasts for twice its acceleration time.
      */
-    public static Vec3 smoothVelocity(Vec3 current, Vec3 target, double accelerationTime) {
-        double acceleration = smoothingFactor(accelerationTime);
-        double deceleration = smoothingFactor(accelerationTime * DECELERATION_TIME_MULTIPLIER);
+    public static Vec3 smoothVelocity(
+            final Vec3 current, final Vec3 target, final double accelerationTime) {
+        final double acceleration = smoothingFactor(accelerationTime);
+        final double deceleration =
+                smoothingFactor(accelerationTime * DECELERATION_TIME_MULTIPLIER);
 
-        double horizontal =
+        final double horizontal =
                 target.horizontalDistanceSqr() < current.horizontalDistanceSqr()
                         ? deceleration
                         : acceleration;
-        double vertical = Math.abs(target.y) < Math.abs(current.y) ? deceleration : acceleration;
+        final double vertical =
+                Math.abs(target.y) < Math.abs(current.y) ? deceleration : acceleration;
 
         return new Vec3(
                 Mth.lerp(horizontal, current.x, target.x),
@@ -46,17 +56,18 @@ public final class CarpetMotion {
      * yaw} radians: {@code maxSpeed} along the movement keys, with a diagonal no faster than a
      * straight line, and {@link #verticalShare} of it up or down while the jump key is held.
      */
-    public static Vec3 targetVelocity(Input input, float pitch, float yaw, double maxSpeed) {
+    public static Vec3 targetVelocity(
+            final Input input, final float pitch, final float yaw, final double maxSpeed) {
         float forward = impulse(input.forward(), input.backward());
         float sideways = impulse(input.left(), input.right());
-        float length = Mth.sqrt(forward * forward + sideways * sideways);
+        final float length = Mth.sqrt(forward * forward + sideways * sideways);
         if (length > 1.0F) {
             forward /= length;
             sideways /= length;
         }
 
-        float sin = Mth.sin(yaw);
-        float cos = Mth.cos(yaw);
+        final float sin = Mth.sin(yaw);
+        final float cos = Mth.cos(yaw);
         return new Vec3(
                         cos * sideways - sin * forward,
                         input.jump() ? verticalShare(pitch) : 0.0,
@@ -69,18 +80,18 @@ public final class CarpetMotion {
      * rider looks at most 15 degrees down, half down from {@link #DIVE_PITCH}, and a straight line
      * between.
      */
-    public static float verticalShare(float pitch) {
+    public static float verticalShare(final float pitch) {
         if (pitch >= DIVE_PITCH) {
-            return -0.50f;
-        } else if (pitch > 15.0f) {
-            return (-pitch + 30.0f) / 30.0f;
+            return -MAX_VERTICAL_SHARE;
+        } else if (pitch > CLIMB_PITCH) {
+            return (-pitch + LEVEL_FLIGHT_PITCH) / VERTICAL_PITCH_RANGE;
         } else {
-            return 0.50f;
+            return MAX_VERTICAL_SHARE;
         }
     }
 
     /** The input along one axis from its two keys: 1, -1, or 0 when both or neither are held. */
-    public static float impulse(boolean positive, boolean negative) {
+    public static float impulse(final boolean positive, final boolean negative) {
         if (positive == negative) {
             return 0.0F;
         }

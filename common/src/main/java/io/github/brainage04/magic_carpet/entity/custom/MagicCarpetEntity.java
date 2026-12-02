@@ -42,6 +42,13 @@ public class MagicCarpetEntity extends VehicleEntity {
 
     private static final double MAX_TILT_ROLL = 12.0;
 
+    private static final float IDLE_PARTICLE_CHANCE = 0.12F;
+    private static final float SPEED_PARTICLE_CHANCE = 0.55F;
+    private static final float PASSENGER_OFFSET = 0.4F;
+    private static final float PASSENGER_HEIGHT_DIVISOR = 3.0F;
+    private static final double PASSENGER_SEARCH_HORIZONTAL_EXPANSION = 0.2;
+    private static final double PASSENGER_SEARCH_VERTICAL_EXPANSION = -0.01;
+
     /**
      * The share of the way the tilt and the ripple move towards the carpet's drawn movement each
      * tick. That movement changes in steps, once per position update from the server, because the
@@ -66,7 +73,8 @@ public class MagicCarpetEntity extends VehicleEntity {
 
     private @Nullable CarpetTier tier;
 
-    public MagicCarpetEntity(EntityType<? extends VehicleEntity> entityType, Level world) {
+    public MagicCarpetEntity(
+            final EntityType<? extends VehicleEntity> entityType, final Level world) {
         super(entityType, world);
     }
 
@@ -78,20 +86,21 @@ public class MagicCarpetEntity extends VehicleEntity {
     public CarpetTier tier() {
         if (this.tier == null) {
             this.tier =
-                    level().registryAccess()
+                    this.level()
+                            .registryAccess()
                             .lookupOrThrow(CarpetTier.REGISTRY)
-                            .getValueOrThrow(CarpetTier.key(EntityType.getKey(getType())));
+                            .getValueOrThrow(CarpetTier.key(EntityType.getKey(this.getType())));
         }
         return this.tier;
     }
 
     @Override
     protected Item getDropItem() {
-        return tier().dropItem();
+        return this.tier().dropItem();
     }
 
     @Override
-    public boolean canBeCollidedWith(@Nullable Entity entity) {
+    public boolean canBeCollidedWith(@Nullable final Entity entity) {
         return true;
     }
 
@@ -118,7 +127,7 @@ public class MagicCarpetEntity extends VehicleEntity {
     // server, as the happy ghast's harness does (HappyGhast.java:309-334 in 26.3), so every player
     // nearby hears it.
     @Override
-    protected void addPassenger(Entity passenger) {
+    protected void addPassenger(final Entity passenger) {
         if (!this.isVehicle()) {
             this.playSound(SoundEvents.WOOL_PLACE);
         }
@@ -126,7 +135,7 @@ public class MagicCarpetEntity extends VehicleEntity {
     }
 
     @Override
-    protected void removePassenger(Entity passenger) {
+    protected void removePassenger(final Entity passenger) {
         super.removePassenger(passenger);
         if (!this.isVehicle()) {
             this.playSound(SoundEvents.WOOL_STEP);
@@ -137,35 +146,35 @@ public class MagicCarpetEntity extends VehicleEntity {
     public void tick() {
         super.tick();
 
-        if (isLocalInstanceAuthoritative()) {
-            updateVelocity();
+        if (this.isLocalInstanceAuthoritative()) {
+            this.updateVelocity();
         }
 
-        if (level().isClientSide()) {
-            this.drawnMovement = position().subtract(this.xo, this.yo, this.zo);
-            updateTilt(this.drawnMovement);
-            updateAnimationSpeed(this.drawnMovement);
-            spawnAmbientParticles();
+        if (this.level().isClientSide()) {
+            this.drawnMovement = this.position().subtract(this.xo, this.yo, this.zo);
+            this.updateTilt(this.drawnMovement);
+            this.updateAnimationSpeed(this.drawnMovement);
+            this.spawnAmbientParticles();
         }
 
-        collectAdditionalPassengers();
+        this.collectAdditionalPassengers();
 
-        if (hasControllingPassenger()) {
+        if (this.hasControllingPassenger()) {
             //noinspection DataFlowIssue - should be obvious why
-            setYRot(getControllingPassenger().getYRot());
+            this.setYRot(this.getControllingPassenger().getYRot());
         }
     }
 
-    private void updateTilt(Vec3 movement) {
+    private void updateTilt(final Vec3 movement) {
         this.prevRenderPitch = this.renderPitch;
         this.prevRenderRoll = this.renderRoll;
 
-        float yaw = (float) Math.toRadians(this.getYRot());
-        float sin = Mth.sin(yaw);
-        float cos = Mth.cos(yaw);
+        final float yaw = (float) Math.toRadians(this.getYRot());
+        final float sin = Mth.sin(yaw);
+        final float cos = Mth.cos(yaw);
 
-        double maxSpeed = tier().maxSpeed();
-        float pitch =
+        final double maxSpeed = this.tier().maxSpeed();
+        final float pitch =
                 (float)
                         Mth.clamp(
                                 (movement.y - (cos * movement.z - sin * movement.x))
@@ -173,7 +182,7 @@ public class MagicCarpetEntity extends VehicleEntity {
                                         * MAX_TILT_PITCH,
                                 -MAX_TILT_PITCH,
                                 MAX_TILT_PITCH);
-        float roll =
+        final float roll =
                 (float)
                         Mth.clamp(
                                 (sin * movement.z + cos * movement.x) / maxSpeed * MAX_TILT_ROLL,
@@ -185,10 +194,10 @@ public class MagicCarpetEntity extends VehicleEntity {
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput view) {}
+    protected void readAdditionalSaveData(final ValueInput view) {}
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput view) {}
+    protected void addAdditionalSaveData(final ValueOutput view) {}
 
     @Override
     public boolean isNoGravity() {
@@ -204,7 +213,11 @@ public class MagicCarpetEntity extends VehicleEntity {
      * ghast leaves it empty for the same reason (HappyGhast.java:167).
      */
     @Override
-    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos) {}
+    protected void checkFallDamage(
+            final double ya,
+            final boolean onGround,
+            final BlockState onState,
+            final BlockPos pos) {}
 
     @Override
     public boolean isClientAuthoritative() {
@@ -219,21 +232,22 @@ public class MagicCarpetEntity extends VehicleEntity {
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand, Vec3 hitPos) {
-        InteractionResult actionResult = super.interact(player, hand, hitPos);
+    public InteractionResult interact(
+            final Player player, final InteractionHand hand, final Vec3 hitPos) {
+        final InteractionResult actionResult = super.interact(player, hand, hitPos);
         if (actionResult != InteractionResult.PASS) {
             return actionResult;
         } else {
             return player.isSecondaryUseActive()
-                            || !level().isClientSide() && !player.startRiding(this)
+                            || !this.level().isClientSide() && !player.startRiding(this)
                     ? InteractionResult.PASS
                     : InteractionResult.SUCCESS;
         }
     }
 
     @Override
-    protected boolean canAddPassenger(Entity passenger) {
-        return getPassengers().size() < getMaxPassengers();
+    protected boolean canAddPassenger(final Entity passenger) {
+        return this.getPassengers().size() < this.getMaxPassengers();
     }
 
     protected int getMaxPassengers() {
@@ -242,13 +256,13 @@ public class MagicCarpetEntity extends VehicleEntity {
 
     @Override
     public @Nullable LivingEntity getControllingPassenger() {
-        List<Entity> passengers = getPassengers();
+        final List<Entity> passengers = this.getPassengers();
         for (int i = 0; i < passengers.size(); i++) {
             if (passengers.get(i) instanceof Player player) {
                 return player;
             }
         }
-        Entity passenger = getFirstPassenger();
+        final Entity passenger = this.getFirstPassenger();
         if (passenger instanceof LivingEntity livingEntity) {
             return livingEntity;
         }
@@ -257,74 +271,79 @@ public class MagicCarpetEntity extends VehicleEntity {
 
     private void updateVelocity() {
         Vec3 targetVelocity = Vec3.ZERO;
-        if (getControllingPassenger() instanceof Player player) {
+        if (this.getControllingPassenger() instanceof Player player) {
             if (player instanceof ServerPlayer serverPlayer) {
-                input = serverPlayer.getLastClientInput();
+                this.input = serverPlayer.getLastClientInput();
             }
             targetVelocity =
                     CarpetMotion.targetVelocity(
-                            input,
+                            this.input,
                             player.getXRot(),
                             (float) Math.toRadians(player.getYRot()),
-                            tier().maxSpeed());
+                            this.tier().maxSpeed());
         }
 
-        Vec3 currentVelocity = getDeltaMovement();
+        final Vec3 currentVelocity = this.getDeltaMovement();
         if (targetVelocity.lengthSqr() == 0.0 && currentVelocity.lengthSqr() < REST_SPEED_SQR) {
             if (currentVelocity.lengthSqr() != 0.0) {
-                setDeltaMovement(Vec3.ZERO);
+                this.setDeltaMovement(Vec3.ZERO);
             }
             return;
         }
 
-        setDeltaMovement(
+        this.setDeltaMovement(
                 CarpetMotion.smoothVelocity(
-                        currentVelocity, targetVelocity, tier().accelerationTime()));
-        move(MoverType.PLAYER, this.getDeltaMovement());
+                        currentVelocity, targetVelocity, this.tier().accelerationTime()));
+        this.move(MoverType.PLAYER, this.getDeltaMovement());
     }
 
-    private void updateAnimationSpeed(Vec3 movement) {
+    private void updateAnimationSpeed(final Vec3 movement) {
         this.prevAnimationSpeed = this.animationSpeed;
-        float target = (float) Math.min(movement.horizontalDistance() / tier().maxSpeed(), 1.0);
+        final float target =
+                (float) Math.min(movement.horizontalDistance() / this.tier().maxSpeed(), 1.0);
         this.animationSpeed += (target - this.animationSpeed) * MOTION_EASING;
     }
 
     private void spawnAmbientParticles() {
-        RandomSource random = getRandom();
-        float speed = this.animationSpeed;
-        if (random.nextFloat() >= 0.12F + 0.55F * speed) {
+        final RandomSource random = this.getRandom();
+        final float speed = this.animationSpeed;
+        if (random.nextFloat() >= IDLE_PARTICLE_CHANCE + SPEED_PARTICLE_CHANCE * speed) {
             return;
         }
 
-        float yaw = (float) Math.toRadians(getYRot());
-        Vec3 forward = new Vec3(-Mth.sin(yaw), 0.0, Mth.cos(yaw));
-        Vec3 sideways = new Vec3(Mth.cos(yaw), 0.0, Mth.sin(yaw));
+        final float yaw = (float) Math.toRadians(this.getYRot());
+        final Vec3 forward = new Vec3(-Mth.sin(yaw), 0.0, Mth.cos(yaw));
+        final Vec3 sideways = new Vec3(Mth.cos(yaw), 0.0, Mth.sin(yaw));
 
-        double along =
+        final double along =
                 random.nextFloat() < speed
                         ? -HALF_LENGTH
                         : (random.nextDouble() * 2.0 - 1.0) * HALF_LENGTH;
-        double across = (random.nextDouble() * 2.0 - 1.0) * HALF_WIDTH;
+        final double across = (random.nextDouble() * 2.0 - 1.0) * HALF_WIDTH;
 
-        Vec3 position =
-                position()
+        final Vec3 position =
+                this.position()
                         .add(forward.scale(along))
                         .add(sideways.scale(across))
                         .add(0.0, SURFACE_HEIGHT, 0.0);
-        spawnAmbientParticle(random, position, forward.reverse(), speed);
+        this.spawnAmbientParticle(random, position, forward.reverse(), speed);
     }
 
     private void spawnAmbientParticle(
-            RandomSource random, Vec3 position, Vec3 backward, float speed) {
-        WeightedList<CarpetTier.Particle> particles = tier().particles();
+            final RandomSource random,
+            final Vec3 position,
+            final Vec3 backward,
+            final float speed) {
+        final WeightedList<CarpetTier.Particle> particles = this.tier().particles();
         if (particles.isEmpty()) {
             return;
         }
-        CarpetTier.Particle particle = particles.getRandomOrThrow(random);
-        double trail = particle.trail() * speed;
-        Vec3 velocity = particle.velocity();
-        Vec3 spread = particle.velocitySpread();
-        level().addParticle(
+        final CarpetTier.Particle particle = particles.getRandomOrThrow(random);
+        final double trail = particle.trail() * speed;
+        final Vec3 velocity = particle.velocity();
+        final Vec3 spread = particle.velocitySpread();
+        this.level()
+                .addParticle(
                         particle.options(),
                         position.x,
                         position.y,
@@ -336,30 +355,34 @@ public class MagicCarpetEntity extends VehicleEntity {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(
-            Entity passenger, EntityDimensions dimensions, float scaleFactor) {
+            final Entity passenger, final EntityDimensions dimensions, final float scaleFactor) {
         float offset = 0.0F;
         if (this.getPassengers().size() > 1) {
-            int i = this.getPassengers().indexOf(passenger);
+            final int i = this.getPassengers().indexOf(passenger);
             if (i == 0) {
-                offset = 0.4F;
+                offset = PASSENGER_OFFSET;
             } else {
-                offset = -0.4F;
+                offset = -PASSENGER_OFFSET;
             }
         }
-        return new Vec3(0.0, dimensions.height() / 3.0F, offset)
-                .yRot(-this.getYRot() * 0.017453292F);
+        return new Vec3(0.0, dimensions.height() / PASSENGER_HEIGHT_DIVISOR, offset)
+                .yRot(-this.getYRot() * Mth.DEG_TO_RAD);
     }
 
     private void collectAdditionalPassengers() {
-        List<Entity> list =
+        final List<Entity> list =
                 this.level()
                         .getEntities(
                                 this,
-                                this.getBoundingBox().inflate(0.2, -0.01, 0.2),
+                                this.getBoundingBox()
+                                        .inflate(
+                                                PASSENGER_SEARCH_HORIZONTAL_EXPANSION,
+                                                PASSENGER_SEARCH_VERTICAL_EXPANSION,
+                                                PASSENGER_SEARCH_HORIZONTAL_EXPANSION),
                                 EntitySelector.pushableBy(this));
 
         if (!list.isEmpty()) {
-            boolean bl =
+            final boolean bl =
                     !this.level().isClientSide()
                             && !(this.getControllingPassenger() instanceof Player);
 

@@ -17,7 +17,7 @@ public final class MagicCarpetNeoForgeGameTest {
     private MagicCarpetNeoForgeGameTest() {}
 
     @SubscribeEvent
-    public static void registerTestFunctions(RegisterEvent event) {
+    public static void registerTestFunctions(final RegisterEvent event) {
         event.register(
                 BuiltInRegistries.TEST_FUNCTION.key(),
                 Identifier.fromNamespaceAndPath(MagicCarpet.MOD_ID, "sustained_movement"),
