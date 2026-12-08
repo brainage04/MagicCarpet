@@ -22,12 +22,11 @@ public final class MagicCarpetNeoForgeGameTest {
         event.register(
                 BuiltInRegistries.TEST_FUNCTION.key(),
                 Identifier.fromNamespaceAndPath(MagicCarpet.MOD_ID, "sustained_movement"),
-                () -> MagicCarpetGameTests::sustainedMovement);
-        event.register(
-                BuiltInRegistries.TEST_FUNCTION.key(),
-                Identifier.fromNamespaceAndPath(
-                        MagicCarpet.MOD_ID, "held_forward_and_jump_keeps_speed"),
-                () -> MagicCarpetHeldKeysGameTests::heldForwardAndJumpKeepsSpeed);
+                () ->
+                        helper -> {
+                            MagicCarpetHeldKeysGameTests.checkHeldForwardAndJumpKeepsSpeed(helper);
+                            MagicCarpetGameTests.sustainedMovement(helper);
+                        });
         event.register(
                 BuiltInRegistries.TEST_FUNCTION.key(),
                 Identifier.fromNamespaceAndPath(MagicCarpet.MOD_ID, "passengers_and_fall_damage"),

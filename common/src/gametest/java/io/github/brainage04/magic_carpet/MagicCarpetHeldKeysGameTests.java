@@ -35,6 +35,12 @@ public final class MagicCarpetHeldKeysGameTests {
      * seconds.
      */
     public static void heldForwardAndJumpKeepsSpeed(final GameTestHelper helper) {
+        checkHeldForwardAndJumpKeepsSpeed(helper);
+        helper.succeed();
+    }
+
+    /** The checks of {@link #heldForwardAndJumpKeepsSpeed}, for a test that succeeds afterwards. */
+    public static void checkHeldForwardAndJumpKeepsSpeed(final GameTestHelper helper) {
         final ServerPlayer rider = (ServerPlayer) helper.makeMockServerPlayer(GameType.CREATIVE);
         final Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
@@ -52,7 +58,6 @@ public final class MagicCarpetHeldKeysGameTests {
             rider.stopRiding();
             rider.discard();
         }
-        helper.succeed();
     }
 
     private static void fly(
