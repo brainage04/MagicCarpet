@@ -1,0 +1,13 @@
+diff --git a/common/src/main/java/io/github/brainage04/magic_carpet/entity/custom/MagicCarpetEntity.java b/common/src/main/java/io/github/brainage04/magic_carpet/entity/custom/MagicCarpetEntity.java
+index 52ed0d0..cba03af 100644
+--- a/common/src/main/java/io/github/brainage04/magic_carpet/entity/custom/MagicCarpetEntity.java
++++ b/common/src/main/java/io/github/brainage04/magic_carpet/entity/custom/MagicCarpetEntity.java
+@@ -228,7 +228,7 @@ public class MagicCarpetEntity extends VehicleEntity {
+     protected boolean isLocalClientAuthoritative() {
+         // Entity checks this separately from isClientAuthoritative on the controlling rider's
+         // client.
+-        return false;
++        return true;
+     }
+ 
+     @Override

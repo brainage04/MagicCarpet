@@ -1,0 +1,13 @@
+diff --git a/common/src/main/java/io/github/brainage04/magic_carpet/entity/custom/CarpetMotion.java b/common/src/main/java/io/github/brainage04/magic_carpet/entity/custom/CarpetMotion.java
+index d606731..7819476 100644
+--- a/common/src/main/java/io/github/brainage04/magic_carpet/entity/custom/CarpetMotion.java
++++ b/common/src/main/java/io/github/brainage04/magic_carpet/entity/custom/CarpetMotion.java
+@@ -72,7 +72,7 @@ public final class CarpetMotion {
+                         cos * sideways - sin * forward,
+                         input.jump() ? verticalShare(pitch) : 0.0,
+                         sin * sideways + cos * forward)
+-                .scale(maxSpeed);
++                .scale(input.jump() ? maxSpeed * 0.9 : maxSpeed);
+     }
+ 
+     /**

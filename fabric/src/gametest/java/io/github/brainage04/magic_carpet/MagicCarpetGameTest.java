@@ -10,6 +10,11 @@ public class MagicCarpetGameTest {
     }
 
     @GameTest
+    public void heldForwardAndJumpKeepsSpeed(final GameTestHelper helper) {
+        MagicCarpetGameTests.heldForwardAndJumpKeepsSpeed(helper);
+    }
+
+    @GameTest
     public void passengersAndFallDamage(final GameTestHelper helper) {
         MagicCarpetGameTests.passengersAndFallDamage(helper);
     }

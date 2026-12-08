@@ -61,6 +61,12 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 public final class MagicCarpetGameTests {
+    /** Five seconds of held keys after the ramp, as a rider holds them for a few seconds. */
+    private static final int HELD_KEY_TICKS = 100;
+
+    /** The 0.5 % that the table-based cosine and rounding may move a tick's speed. */
+    private static final double HELD_KEY_TOLERANCE = 0.005;
+
     private MagicCarpetGameTests() {}
 
     public static void sustainedMovement(final GameTestHelper helper) {
@@ -120,6 +126,52 @@ public final class MagicCarpetGameTests {
                         carpet.getDeltaMovement().length(),
                         0,
                         "Dismounted carpet must coast to a complete stop");
+                carpet.discard();
+            }
+        } finally {
+            rider.stopRiding();
+            rider.discard();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The carpet the way a rider holding forward and jump, with the mouse still, flies it: nothing
+     * resets its position, and every tick's speed is checked. It must ramp up without overshooting
+     * or dipping, then hold the tier's top speed horizontally and half of it upwards, for several
+     * seconds.
+     */
+    public static void heldForwardAndJumpKeepsSpeed(final GameTestHelper helper) {
+        final ServerPlayer rider = mockRider(helper);
+        try {
+            for (EntityType<MagicCarpetEntity> type :
+                    List.of(ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary())) {
+                final MagicCarpetEntity carpet =
+                        type.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+                carpet.setPos(helper.absoluteVec(new Vec3(3, 16, 3)));
+                assertTrue(rider.startRiding(carpet), "Rider could not mount " + type);
+                rider.setYRot(0);
+                rider.setXRot(0);
+                rider.setLastClientInput(new Input(true, false, false, false, true, false, false));
+
+                final double top = carpet.tier().maxSpeed();
+                final int rampTicks = (int) Math.ceil(carpet.tier().accelerationTime() * 20 * 2);
+                double previousHorizontal = 0;
+                for (int tick = 1; tick <= rampTicks + HELD_KEY_TICKS; tick++) {
+                    carpet.tick();
+                    final Vec3 velocity = carpet.getDeltaMovement();
+                    final double horizontal = velocity.horizontalDistance();
+                    final String at = type + " tick " + tick;
+                    assertTrue(horizontal <= top * (1 + HELD_KEY_TOLERANCE), at + " overshot");
+                    assertTrue(horizontal >= previousHorizontal - 1.0E-9, at + " lost speed");
+                    assertNear(0, velocity.x, 1.0E-6, at + " sideways drift");
+                    if (tick > rampTicks) {
+                        assertNear(top, horizontal, top * HELD_KEY_TOLERANCE, at + " horizontal");
+                        assertNear(top / 2, velocity.y, top * HELD_KEY_TOLERANCE, at + " climb");
+                    }
+                    previousHorizontal = horizontal;
+                }
+                rider.stopRiding();
                 carpet.discard();
             }
         } finally {
