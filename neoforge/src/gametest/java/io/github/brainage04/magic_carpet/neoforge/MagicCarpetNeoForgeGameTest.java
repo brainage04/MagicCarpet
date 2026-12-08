@@ -2,6 +2,7 @@ package io.github.brainage04.magic_carpet.neoforge;
 
 import io.github.brainage04.magic_carpet.MagicCarpet;
 import io.github.brainage04.magic_carpet.MagicCarpetGameTests;
+import io.github.brainage04.magic_carpet.MagicCarpetHeldKeysGameTests;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,7 +27,7 @@ public final class MagicCarpetNeoForgeGameTest {
                 BuiltInRegistries.TEST_FUNCTION.key(),
                 Identifier.fromNamespaceAndPath(
                         MagicCarpet.MOD_ID, "held_forward_and_jump_keeps_speed"),
-                () -> MagicCarpetGameTests::heldForwardAndJumpKeepsSpeed);
+                () -> MagicCarpetHeldKeysGameTests::heldForwardAndJumpKeepsSpeed);
         event.register(
                 BuiltInRegistries.TEST_FUNCTION.key(),
                 Identifier.fromNamespaceAndPath(MagicCarpet.MOD_ID, "passengers_and_fall_damage"),

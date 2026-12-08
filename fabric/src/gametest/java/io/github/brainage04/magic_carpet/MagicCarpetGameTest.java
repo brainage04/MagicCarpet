@@ -11,7 +11,7 @@ public class MagicCarpetGameTest {
 
     @GameTest
     public void heldForwardAndJumpKeepsSpeed(final GameTestHelper helper) {
-        MagicCarpetGameTests.heldForwardAndJumpKeepsSpeed(helper);
+        MagicCarpetHeldKeysGameTests.heldForwardAndJumpKeepsSpeed(helper);
     }
 
     @GameTest
