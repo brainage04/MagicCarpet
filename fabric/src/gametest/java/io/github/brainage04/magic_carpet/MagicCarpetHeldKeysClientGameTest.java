@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -38,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
  * it.
  */
 @SuppressWarnings("UnstableApiUsage")
-public final class MagicCarpetHeldKeysClientGameTest implements FabricClientGameTest {
+public final class MagicCarpetHeldKeysClientGameTest {
     private static final double START_Y = -40.0;
     private static final int VIEW_DISTANCE = 8;
     private static final int SETTLE_TICKS = 20;
@@ -67,8 +66,10 @@ public final class MagicCarpetHeldKeysClientGameTest implements FabricClientGame
     private static volatile long serverTime;
     private static boolean hooked;
 
-    @Override
-    public void runTest(final ClientGameTestContext context) {
+    private MagicCarpetHeldKeysClientGameTest() {}
+
+    /** Run from {@link MagicCarpetClientGameTest}, before the showcase. */
+    public static void run(final ClientGameTestContext context) {
         if (ClientGameTestRecordingSession.isEnabled()) {
             return;
         }

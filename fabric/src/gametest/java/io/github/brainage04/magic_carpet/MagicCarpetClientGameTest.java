@@ -30,6 +30,7 @@ import net.minecraft.world.item.Items;
 public final class MagicCarpetClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {
+        MagicCarpetHeldKeysClientGameTest.run(context);
         final Properties serverProperties =
                 MagicCarpetShowcase.serverProperties(ClientGameTestServers.flatServerProperties());
 
