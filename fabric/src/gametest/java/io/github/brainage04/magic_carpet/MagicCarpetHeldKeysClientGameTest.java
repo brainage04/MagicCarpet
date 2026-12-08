@@ -42,8 +42,6 @@ public final class MagicCarpetHeldKeysClientGameTest implements FabricClientGame
 
     private static final double CLIENT_TOLERANCE = 0.03;
 
-    private record Sample(long gameTime, double horizontal, double vertical) {}
-
     @Override
     public void runTest(final ClientGameTestContext context) {
         final Properties properties = ClientGameTestServers.flatServerProperties();
@@ -93,7 +91,7 @@ public final class MagicCarpetHeldKeysClientGameTest implements FabricClientGame
                 MOUNT_TIMEOUT_TICKS);
         final float yaw = context.computeOnClient(client -> client.player.getYRot());
 
-        final List<Sample> samples = new ArrayList<>();
+        final List<HeldKeysSample> samples = new ArrayList<>();
         final List<Vec3> drawn = new ArrayList<>();
         context.getInput().holdKey(options -> options.keyUp);
         context.getInput().holdKey(options -> options.keyJump);
@@ -110,7 +108,7 @@ public final class MagicCarpetHeldKeysClientGameTest implements FabricClientGame
             long lastTime = -1;
             while (samples.size() < HELD_TICKS) {
                 context.waitTick();
-                final Sample sample = sample(server);
+                final HeldKeysSample sample = sample(server);
                 if (sample.gameTime() != lastTime) {
                     samples.add(sample);
                     lastTime = sample.gameTime();
@@ -144,7 +142,7 @@ public final class MagicCarpetHeldKeysClientGameTest implements FabricClientGame
         check(samples.size() > ramp + CLIENT_WINDOW_TICKS * 2, "Too few ticks sampled for " + type);
         double previous = 0;
         for (int i = 0; i < samples.size(); i++) {
-            final Sample sample = samples.get(i);
+            final HeldKeysSample sample = samples.get(i);
             final String at = type + " server tick " + sample.gameTime() + " (sample " + i + ")";
             check(sample.horizontal() <= top * (1 + TOLERANCE), at + " overshot: " + sample);
             check(sample.horizontal() >= previous - 1.0E-9, at + " lost speed: " + sample);
@@ -204,12 +202,12 @@ public final class MagicCarpetHeldKeysClientGameTest implements FabricClientGame
         return ((MagicCarpetEntity) vehicle).getDrawnMovement();
     }
 
-    private static Sample sample(final TestDedicatedServerContext server) {
+    private static HeldKeysSample sample(final TestDedicatedServerContext server) {
         return server.computeOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
                     final Vec3 velocity = player.getVehicle().getDeltaMovement();
-                    return new Sample(
+                    return new HeldKeysSample(
                             player.level().getGameTime(),
                             velocity.horizontalDistance(),
                             velocity.y);
