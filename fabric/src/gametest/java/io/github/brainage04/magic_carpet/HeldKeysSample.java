@@ -1,4 +1,4 @@
 package io.github.brainage04.magic_carpet;
 
-/** One server tick of a carpet's velocity, in blocks per tick. */
+/** A carpet's velocity at one tick, in blocks per tick, stamped with the server tick. */
 record HeldKeysSample(long gameTime, double horizontal, double vertical) {}

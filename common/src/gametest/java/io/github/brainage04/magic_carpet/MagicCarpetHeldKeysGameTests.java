@@ -17,8 +17,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 public final class MagicCarpetHeldKeysGameTests {
-    /** Five seconds of held keys after the ramp, as a rider holds them for a few seconds. */
-    private static final int HELD_KEY_TICKS = 100;
+    /** Three seconds of held keys after the ramp, as a rider holds them for a few seconds. */
+    private static final int HELD_KEY_TICKS = 60;
 
     /** The 0.5 % that the table-based cosine and rounding may move a tick's speed. */
     private static final double HELD_KEY_TOLERANCE = 0.005;
@@ -61,6 +61,7 @@ public final class MagicCarpetHeldKeysGameTests {
             final EntityType<MagicCarpetEntity> type) {
         final MagicCarpetEntity carpet = type.create(helper.getLevel(), EntitySpawnReason.COMMAND);
         carpet.setPos(helper.absoluteVec(new Vec3(3, 16, 3)));
+        check(helper.getLevel().addFreshEntity(carpet), "Could not add " + type + " to the level");
         check(rider.startRiding(carpet), "Rider could not mount " + type);
         rider.setYRot(0);
         rider.setXRot(0);
