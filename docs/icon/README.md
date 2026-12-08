@@ -37,10 +37,3 @@ mv magic-carpet-03-segmented-stack.png ../icon.png
 
 `ICON_RENDER_THREADS` (default 2) and `ICON_SAMPLES` (default 96) override the render settings; use a low sample
 count for quick previews. Downscale `icon.png` to 128 x 128 for the mod's `icon.png`.
-
-## Previous icon
-
-The other files in `provenance/` (`render-native.py`, `author-native-textures.py`, the `magic-carpet-02-*` scene and
-metadata, `textures/`, `original/`, the verification JSON files and `evidence/`) document the previous icon, rendered
-from the old flat 64 x 14 carpet art ("variant B"). They are kept for history; `sources/approved-stack.blend` is
-shared by both renders.
