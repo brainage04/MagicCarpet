@@ -32,7 +32,7 @@ MagicCarpet is a client and server Fabric and NeoForge mod for Minecraft 26.3 th
 
 ## Configuration
 
-Each tier's flight and looks come from a data file, so a datapack can change them. A tier's file is `data/magic_carpet/magic_carpet/tier/<carpet>.json`, where `<carpet>` is `basic_magic_carpet`, `advanced_magic_carpet` or `legendary_magic_carpet`. A datapack file at the same path replaces the mod's; copy the mod's own file from the jar as a starting point. The server reads the files when the world starts (not on `/reload`) and sends them to every player who joins.
+Each tier's flight and looks come from a data file, so a datapack can change them. A tier's file is `data/magic_carpet/magic_carpet/tier/<carpet>.json`, where `<carpet>` is `basic_magic_carpet`, `advanced_magic_carpet` or `legendary_magic_carpet`. A datapack file at the same path replaces the mod's, so copy the mod's own file from the jar as a starting point. The server reads the files when the world starts (not on `/reload`) and sends them to every player who joins.
 
 | Field | Meaning |
 |---|---|
@@ -40,13 +40,13 @@ Each tier's flight and looks come from a data file, so a datapack can change the
 | `acceleration_time` | Seconds to reach 99 % of a new speed, above 0. Coasting to a stop takes twice as long. |
 | `drop_item` | The item a broken carpet drops, such as `magic_carpet:basic_magic_carpet`. |
 | `particles` | Optional. The particles the carpet sheds, one picked by `weight` each time. Each has a `particle` (`{"type": "minecraft:end_rod"}`), a `velocity` and a `velocity_spread` (`[x, y, z]` in blocks per tick, a random share of the spread is added on each axis), and a `trail`, the extra speed towards the carpet's back at full speed. An empty list sheds none. |
-| `model` | Optional. `tassels`, `curls` (curled front corners) and `glow` (draws `textures/entity/<carpet>_glow.png` at full brightness; only the legendary carpet ships one, so a resource pack has to add it for the others). Each is `true` or `false`, and missing ones are `false`. |
+| `model` | Optional. `tassels`, `curls` (curled front corners) and `glow` (draws `textures/entity/<carpet>_glow.png` at full brightness, and only the legendary carpet ships one, so a resource pack has to add it for the others). Each is `true` or `false`, and missing ones are `false`. |
 
-The three carpets, their recipes and their textures stay as they are; the files change only how each one flies and looks.
+The three carpets, their recipes and their textures stay as they are, and the files change only how each one flies and looks.
 
 ## Documentation
 
 - [Development](docs/DEVELOPMENT.md) - building, GameTests, and generated assets
 - [Icon](docs/icon/README.md) - icon sources and regeneration
 - [Release automation](docs/RELEASE.md)
-- [Optional Modrinth publishing](docs/MODRINTH.md)
+- [Modrinth publishing](docs/MODRINTH.md) - optional publishing setup
