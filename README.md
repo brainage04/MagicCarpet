@@ -39,7 +39,7 @@ The three carpets, their recipes and their textures stay as they are; the files 
 
 ## Documentation
 
-- [Development](docs/DEVELOPMENT.md) - building, GameTests, and generated assets.
-- [Icon](docs/icon/README.md) - icon sources and regeneration.
+- [Development](docs/DEVELOPMENT.md) - building, GameTests, and generated assets
+- [Icon](docs/icon/README.md) - icon sources and regeneration
 - [Release automation](docs/RELEASE.md)
 - [Optional Modrinth publishing](docs/MODRINTH.md)
