@@ -30,7 +30,7 @@ MagicCarpet is a client and server Fabric and NeoForge mod for Minecraft 26.3 th
 - Java 25+
 - [Fabric Loader](https://fabricmc.net/use/) 0.19.5+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions)), or [NeoForge](https://neoforged.net/) 26.3.0.99+
 
-## Configuration
+## Config
 
 Each tier's flight and looks come from a data file, so a datapack can change them. A tier's file is `data/magic_carpet/magic_carpet/tier/<carpet>.json`, where `<carpet>` is `basic_magic_carpet`, `advanced_magic_carpet` or `legendary_magic_carpet`. A datapack file at the same path replaces the mod's, so copy the mod's own file from the jar as a starting point. The server reads the files when the world starts (not on `/reload`) and sends them to every player who joins.
 
@@ -46,7 +46,8 @@ The three carpets, their recipes and their textures stay as they are, and the fi
 
 ## Documentation
 
+- [Building and GameTests](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/GRADLE_RUN_TASKS.md)
+- [Releases](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/RELEASE.md)
+- [Modrinth and CurseForge publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/MODRINTH.md)
 - [Development](docs/DEVELOPMENT.md) - building, GameTests, and generated assets
 - [Icon](docs/icon/README.md) - icon sources and regeneration
-- [Release automation](docs/RELEASE.md)
-- [Modrinth publishing](docs/MODRINTH.md) - optional publishing setup
