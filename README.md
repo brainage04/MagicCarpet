@@ -4,13 +4,20 @@ MagicCarpet is a client and server Fabric and NeoForge mod for Minecraft 26.3 th
 
 ## Features
 
-- Each carpet can carry two passengers, and a player steers when sharing a carpet with a mob
-- Landing a carpet costs its riders nothing: it neither hurts them nor counts towards their distance fallen, and it stays silent, as a happy ghast's landing does. Getting off in mid-air is a normal fall, though, so step off close to the ground
-- Basic carpet: 6 wool of any colour and 3 phantom membranes, 12 blocks/s horizontally and 6 blocks/s vertically, 2 seconds accelerating and 4 seconds coasting
-- Advanced carpet: 1 basic carpet, 2 blaze rods, 2 breeze rods and 4 gold blocks, 24 blocks/s horizontally and 12 blocks/s vertically, 1 second accelerating and 2 seconds coasting
-- Legendary carpet: 1 advanced carpet, 1 nether star, 2 dragon's breath, 2 diamond blocks and 3 shulker shells, 48 blocks/s horizontally and 24 blocks/s vertically, 0.5 seconds accelerating and 1 second coasting
+### Progression
+
+| Tier | Recipe | Speed (horizontal / vertical) | Accelerating | Coasting |
+|---|---|---|---|---|
+| Basic | 6 wool of any colour and 3 phantom membranes | 12 / 6 blocks/s | 2 seconds | 4 seconds |
+| Advanced | 1 basic carpet, 2 blaze rods, 2 breeze rods and 4 gold blocks | 24 / 12 blocks/s | 1 second | 2 seconds |
+| Legendary | 1 advanced carpet, 1 nether star, 2 dragon's breath, 2 diamond blocks and 3 shulker shells | 48 / 24 blocks/s | 0.5 seconds | 1 second |
+
+### Details
+
 - Acceleration times are to 99% of top speed and coasting times are to 1%. Releasing the controls, or dismounting, lets the carpet coast to a stop
 - Horizontal and vertical speeds are independent, so climbing or descending while moving at full horizontal speed is about 12% faster overall
+- Each carpet can carry two passengers, and a player steers when sharing a carpet with a mob
+- Landing a carpet costs its riders nothing: it neither hurts them nor counts towards their distance fallen, and it stays silent, as a happy ghast's landing does. Getting off in mid-air is a normal fall, though, so step off close to the ground
 - Collecting wool unlocks the basic carpet recipe, and each crafted carpet unlocks the next tier's advancement path
 - Each tier looks different: basic carpets have a plain rolled edge, advanced carpets add a gold cord and tassels, and legendary carpets add curled front corners and threads that glow in the dark
 - Carpets ripple, bob, and sway while hovering, stream their tassels behind them in flight, and shed tier-specific particles
