@@ -58,10 +58,6 @@ Each tier's flight and looks come from a data file, so a datapack can change the
 
 The three carpets, their recipes and their textures stay as they are; the files change only how each one flies and looks.
 
-## Compatibility
-
-No known incompatibilities.
-
 ## Documentation
 
 - [Development](docs/DEVELOPMENT.md) - building, GameTests, and generated assets.
