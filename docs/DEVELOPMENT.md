@@ -32,3 +32,7 @@ GTR_RECORDING_PROFILE=showcase ./gradlew --no-daemon :fabric:recordClientGameTes
 ```
 
 For a take that renders on a card instead of the recorder's own Xvfb, name that display (`-PrecordingDisplay=:1` or `GTR_RECORDING_DISPLAY=:1`); the conventions README's recording section has the standard and the checks.
+
+## Modrinth categories
+
+MagicCarpet uses `magic` and `transportation` as its primary categories, with `equipment`, `game-mechanics`, `technology`, and `utility` as additional searchable categories.
