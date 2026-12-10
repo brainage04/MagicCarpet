@@ -30,6 +30,15 @@ MagicCarpet is a client and server Fabric and NeoForge mod for Minecraft 26.3 th
 - Java 25+
 - [Fabric Loader](https://fabricmc.net/use/) 0.19.5+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions)), or [NeoForge](https://neoforged.net/) 26.3.0.99+
 
+## Commands/Keybinds
+
+- `Right Click` a block with a carpet item - places the carpet
+- `Right Click` the placed carpet - rides it
+- Movement keys - move horizontally
+- `Jump` while looking forward or upward - ascend
+- `Jump` while looking steeply downward - descend
+- `Sneak` - dismount
+
 ## Config
 
 Each tier's flight and looks come from a data file, so a datapack can change them. A tier's file is `data/magic_carpet/magic_carpet/tier/<carpet>.json`, where `<carpet>` is `basic_magic_carpet`, `advanced_magic_carpet` or `legendary_magic_carpet`. A datapack file at the same path replaces the mod's, so copy the mod's own file from the jar as a starting point. The server reads the files when the world starts (not on `/reload`) and sends them to every player who joins.
