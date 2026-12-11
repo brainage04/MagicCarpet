@@ -32,7 +32,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
@@ -53,6 +52,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
@@ -73,7 +73,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Captures natural-world 1920x1080 gallery screenshots for MagicCarpet without recorder HUD
- * overlays, keystrokes overlays, chat messages, or flat test platforms.
+ * overlays, chat messages, or flat test platforms.
  */
 @SuppressWarnings("UnstableApiUsage")
 public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
@@ -208,34 +208,36 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         .adjustSettings(MagicCarpetNaturalGallery::configureNormalWorld)
                         .createServer(serverProperties)) {
             final List<GalleryBot> bots = new ArrayList<>();
-            server.runOnServer(
-                    minecraftServer -> {
-                        final ServerLevel level = minecraftServer.overworld();
-                        if (level.isFlat()) {
-                            throw new AssertionError(
-                                    "Gallery world must be a normal Overworld, not superflat.");
-                        }
-                        configureDaylightAndRules(minecraftServer);
-                        final ScenicOverlook overlook = findScenicOverlook(level);
-                        overlookHolder[0] = overlook;
-                        minecraftServer.setRespawnData(
-                                LevelData.RespawnData.of(
-                                        level.dimension(),
-                                        BlockPos.containing(overlook.standPos()),
-                                        overlook.yaw(),
-                                        TIERS_PITCH));
-                        bots.add(GalleryBot.join(minecraftServer, level, "Sam"));
-                        bots.add(GalleryBot.join(minecraftServer, level, "Kai"));
-                        bots.add(GalleryBot.join(minecraftServer, level, "Noor"));
-                        bots.add(GalleryBot.join(minecraftServer, level, "Maya"));
-                        bots.add(GalleryBot.join(minecraftServer, level, "Eli"));
-                        for (GalleryBot bot : bots) {
-                            parkBotAway(bot.player(), overlook);
-                        }
-                    });
+            boolean connected = false;
             try {
+                server.runOnServer(
+                        minecraftServer -> {
+                            final ServerLevel level = minecraftServer.overworld();
+                            if (level.isFlat()) {
+                                throw new AssertionError(
+                                        "Gallery world must be a normal Overworld, not superflat.");
+                            }
+                            configureDaylightAndRules(minecraftServer);
+                            final ScenicOverlook overlook = findScenicOverlook(level);
+                            overlookHolder[0] = overlook;
+                            minecraftServer.setRespawnData(
+                                    LevelData.RespawnData.of(
+                                            level.dimension(),
+                                            BlockPos.containing(overlook.standPos()),
+                                            overlook.yaw(),
+                                            TIERS_PITCH));
+                            bots.add(GalleryBot.join(minecraftServer, level, "Sam"));
+                            bots.add(GalleryBot.join(minecraftServer, level, "Kai"));
+                            bots.add(GalleryBot.join(minecraftServer, level, "Noor"));
+                            bots.add(GalleryBot.join(minecraftServer, level, "Maya"));
+                            bots.add(GalleryBot.join(minecraftServer, level, "Eli"));
+                            for (GalleryBot bot : bots) {
+                                parkBotAway(bot.player(), overlook);
+                            }
+                        });
                 ClientGameTestServers.connectToDedicatedServer(
                         context, server, "MagicCarpet Natural Gallery");
+                connected = true;
                 ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
                 context.runOnClient(
                         client -> {
@@ -257,13 +259,20 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                 captureRangedCombatSpectatorPov(
                         context, server, playerName, bots, overlook, outputDir);
             } finally {
-                server.runOnServer(
-                        minecraftServer -> {
-                            for (GalleryBot bot : bots) {
-                                bot.close();
-                            }
-                        });
-                ClientGameTestServers.disconnectFromDedicatedServer(context);
+                try {
+                    if (!bots.isEmpty()) {
+                        server.runOnServer(
+                                minecraftServer -> {
+                                    for (GalleryBot bot : bots) {
+                                        bot.close();
+                                    }
+                                });
+                    }
+                } finally {
+                    if (connected) {
+                        ClientGameTestServers.disconnectFromDedicatedServer(context);
+                    }
+                }
             }
         }
     }
@@ -295,6 +304,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         properties.setProperty("spawn-monsters", "false");
         properties.setProperty("pvp", "true");
         properties.setProperty("max-players", Integer.toString(MAX_PLAYERS));
+        properties.setProperty("max-tick-time", "-1");
         return properties;
     }
 
@@ -313,9 +323,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         server.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, server);
     }
 
-    /**
-     * Shot 1: Basic, Advanced, and Legendary Magic Carpets side by side over a natural overlook.
-     */
     private static void captureThreeTiers(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
@@ -349,7 +356,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     }
                 });
 
-        waitForPlayerAt(context, overlook.standPos(), false);
+        waitForPlayerAt(context, overlook.standPos());
         context.runOnClient(
                 client -> {
                     client.options.setCameraType(CameraType.FIRST_PERSON);
@@ -364,9 +371,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         captureShot(context, outputDir, SHOT_THREE_TIERS);
     }
 
-    /**
-     * Shot 2: Player flying a Basic Magic Carpet in third-person behind view over natural terrain.
-     */
     private static void captureBasicFlight(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
@@ -429,10 +433,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         }
     }
 
-    /**
-     * Shot 3: Multiple players flying together on all three carpet tiers, from the POV of a player
-     * also flying on a Magic Carpet.
-     */
     private static void captureMultiplayerFlyingRiderPov(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
@@ -472,7 +472,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 -4.0F,
                                 INPUT_FORWARD_CLIMB,
                                 EnumArmorKit.DIAMOND_KNIGHT,
-                                EnumWeaponKit.ENCHANTED_SWORD),
+                                EnumWeaponKit.DIAMOND_SWORD_AND_TOTEM),
                         new RiderPlan(
                                 bots.get(2),
                                 ModEntities.advanced(),
@@ -552,10 +552,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         }
     }
 
-    /**
-     * Shot 4: Multiple players flying around on Magic Carpets over natural terrain from a wide
-     * spectator aerial perspective.
-     */
     private static void captureMultiplayerFlyingSpectatorPov(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
@@ -593,7 +589,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 -5.0F,
                                 INPUT_FORWARD_CLIMB,
                                 EnumArmorKit.DIAMOND_KNIGHT,
-                                EnumWeaponKit.ENCHANTED_SWORD),
+                                EnumWeaponKit.DIAMOND_SWORD_AND_TOTEM),
                         new RiderPlan(
                                 bots.get(1),
                                 ModEntities.advanced(),
@@ -654,7 +650,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     stageBotsAtStart(level, plans, MULTI_FLIGHT_TICKS);
                 });
 
-        waitForPlayerAt(context, spectatorPos, false);
+        waitForPlayerAt(context, spectatorPos);
         context.runOnClient(
                 client -> {
                     client.options.setCameraType(CameraType.FIRST_PERSON);
@@ -674,10 +670,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         }
     }
 
-    /**
-     * Shot 5: Aerial ranged combat on Magic Carpets from the perspective of a rider drawing a bow
-     * while armored opponents weave, aim bows/crossbows, and trade arrows in the sky.
-     */
     private static void captureRangedCombatRiderPov(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
@@ -692,14 +684,14 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         .add(forward.scale(16.0D))
                         .add(0.0D, COMBAT_ALTITUDE_ABOVE_GROUND, 0.0D);
 
-        final Vec3 kaiHero =
-                viewerHero.add(forward.scale(11.5D)).add(right.scale(-6.8D)).add(0.0D, -1.0D, 0.0D);
-        final Vec3 noorHero =
-                viewerHero.add(forward.scale(16.0D)).add(right.scale(-2.6D)).add(0.0D, -2.2D, 0.0D);
         final Vec3 samHero =
-                viewerHero.add(forward.scale(12.5D)).add(right.scale(4.5D)).add(0.0D, -1.8D, 0.0D);
+                viewerHero.add(forward.scale(11.5D)).add(right.scale(-7.0D)).add(0.0D, -1.0D, 0.0D);
+        final Vec3 kaiHero =
+                viewerHero.add(forward.scale(16.0D)).add(right.scale(-3.8D)).add(0.0D, -2.0D, 0.0D);
+        final Vec3 noorHero =
+                viewerHero.add(forward.scale(12.5D)).add(right.scale(4.8D)).add(0.0D, -1.6D, 0.0D);
         final Vec3 mayaHero =
-                viewerHero.add(forward.scale(17.5D)).add(right.scale(8.8D)).add(0.0D, -0.8D, 0.0D);
+                viewerHero.add(forward.scale(17.5D)).add(right.scale(9.0D)).add(0.0D, -0.8D, 0.0D);
 
         final float viewerYaw = overlook.yaw();
         final float viewerPitch = COMBAT_RIDER_PITCH;
@@ -709,27 +701,27 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         new RiderPlan(
                                 bots.get(0),
                                 ModEntities.legendary(),
-                                kaiHero,
-                                yawTowards(kaiHero, viewerHero),
-                                pitchTowards(kaiHero, viewerHero),
+                                samHero,
+                                yawTowards(samHero, viewerHero),
+                                pitchTowards(samHero, viewerHero),
                                 INPUT_STRAFE_RIGHT,
                                 EnumArmorKit.DIAMOND_KNIGHT,
                                 EnumWeaponKit.BOW_DRAWING),
                         new RiderPlan(
                                 bots.get(1),
                                 ModEntities.advanced(),
-                                noorHero,
-                                yawTowards(noorHero, viewerHero),
-                                pitchTowards(noorHero, viewerHero),
+                                kaiHero,
+                                yawTowards(kaiHero, viewerHero),
+                                pitchTowards(kaiHero, viewerHero),
                                 INPUT_STRAFE_LEFT,
                                 EnumArmorKit.NETHERITE_RANGER,
                                 EnumWeaponKit.CHARGED_CROSSBOW),
                         new RiderPlan(
                                 bots.get(2),
                                 ModEntities.basic(),
-                                samHero,
-                                yawTowards(samHero, viewerHero),
-                                pitchTowards(samHero, viewerHero),
+                                noorHero,
+                                yawTowards(noorHero, viewerHero),
+                                pitchTowards(noorHero, viewerHero),
                                 INPUT_FORWARD_LEFT,
                                 EnumArmorKit.IRON_EXPLORER,
                                 EnumWeaponKit.BOW_DRAWING),
@@ -783,10 +775,11 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     client.player.setXRot(viewerPitch);
                 });
         waitForSceneReady(context);
+        verifyBotCombatEquipmentSynced(context, server, plans);
 
         context.getInput().holdKey(options -> options.keyUp);
-        context.getInput().holdKey(options -> options.keyUse);
         try {
+            context.getInput().holdKey(options -> options.keyUse);
             waitForServerForward(context, server, playerName);
             activateBotInputs(server, plans);
             startBotRangedPoses(server, plans);
@@ -795,13 +788,11 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     minecraftServer -> {
                         final ServerPlayer viewer = player(minecraftServer, playerName);
                         final ServerLevel level = viewer.level();
-                        final ServerPlayer kai = bots.get(0).player();
-                        final ServerPlayer noor = bots.get(1).player();
-                        final ServerPlayer sam = bots.get(2).player();
+                        final ServerPlayer sam = bots.get(0).player();
+                        final ServerPlayer kai = bots.get(1).player();
+                        final ServerPlayer noor = bots.get(2).player();
                         final ServerPlayer maya = bots.get(3).player();
 
-                        // Friendly volley streaking out ahead of our rider toward the enemy
-                        // carpets.
                         launchArrow(
                                 level,
                                 viewer,
@@ -809,7 +800,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                         .add(forward.scale(3.0D))
                                         .add(right.scale(-0.6D))
                                         .add(0.0D, EYE_HEIGHT_OFFSET - 0.3D, 0.0D),
-                                kai.position().add(0.6D, 1.2D, 0.0D),
+                                sam.position().add(0.6D, 1.2D, 0.0D),
                                 EnumArrowStyle.CRIT);
                         launchArrow(
                                 level,
@@ -818,14 +809,13 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                         .add(forward.scale(3.2D))
                                         .add(right.scale(0.8D))
                                         .add(0.0D, EYE_HEIGHT_OFFSET - 0.3D, 0.0D),
-                                sam.position().add(-0.5D, 1.3D, 0.0D),
+                                noor.position().add(-0.5D, 1.3D, 0.0D),
                                 EnumArrowStyle.SPECTRAL);
 
-                        // Enemy return fire streaking cleanly across the sky between riders.
                         launchArrow(
                                 level,
-                                kai,
-                                kai.position().add(0.0D, EYE_HEIGHT_OFFSET, 0.0D),
+                                sam,
+                                sam.position().add(0.0D, EYE_HEIGHT_OFFSET, 0.0D),
                                 viewer.position()
                                         .add(forward.scale(4.0D))
                                         .add(right.scale(-2.6D))
@@ -833,8 +823,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 EnumArrowStyle.CRIT);
                         launchArrow(
                                 level,
-                                noor,
-                                noor.position().add(0.0D, EYE_HEIGHT_OFFSET, 0.0D),
+                                kai,
+                                kai.position().add(0.0D, EYE_HEIGHT_OFFSET, 0.0D),
                                 viewer.position()
                                         .add(forward.scale(4.5D))
                                         .add(right.scale(1.8D))
@@ -842,8 +832,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 EnumArrowStyle.SPECTRAL);
                         launchArrow(
                                 level,
-                                sam,
-                                sam.position().add(0.0D, EYE_HEIGHT_OFFSET, 0.0D),
+                                noor,
+                                noor.position().add(0.0D, EYE_HEIGHT_OFFSET, 0.0D),
                                 viewer.position()
                                         .add(forward.scale(4.0D))
                                         .add(right.scale(2.8D))
@@ -853,7 +843,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 level,
                                 maya,
                                 maya.position().add(0.0D, EYE_HEIGHT_OFFSET, 0.0D),
-                                kai.position().add(0.0D, EYE_HEIGHT_OFFSET + 1.0D, 0.0D),
+                                sam.position().add(0.0D, EYE_HEIGHT_OFFSET + 1.0D, 0.0D),
                                 EnumArrowStyle.SPECTRAL);
                     });
             context.waitTicks(COMBAT_ARROW_FLIGHT_TICKS);
@@ -866,10 +856,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         }
     }
 
-    /**
-     * Shot 6: Wide aerial spectator perspective of two opposing squads fighting with bows,
-     * crossbows, and arrows while weaving on Magic Carpets over natural terrain.
-     */
     private static void captureRangedCombatSpectatorPov(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
@@ -890,7 +876,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final float spectatorYaw = yawTowards(spectatorPos, lookTarget);
         final float spectatorPitch = pitchTowards(spectatorPos, lookTarget);
 
-        // West squad (2 riders) vs East squad (3 riders) weaving across the sunlit valley.
         final Vec3 westLead =
                 arenaCenter.add(right.scale(-8.0D)).add(forward.scale(-1.0D)).add(0.0D, 1.8D, 0.0D);
         final Vec3 westWing =
@@ -961,7 +946,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     stageBotsAtStart(level, plans, COMBAT_FLIGHT_TICKS);
                 });
 
-        waitForPlayerAt(context, spectatorPos, false);
+        waitForPlayerAt(context, spectatorPos);
         context.runOnClient(
                 client -> {
                     client.options.setCameraType(CameraType.FIRST_PERSON);
@@ -970,6 +955,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     client.player.setXRot(spectatorPitch);
                 });
         waitForSceneReady(context);
+        verifyBotCombatEquipmentSynced(context, server, plans);
 
         activateBotInputs(server, plans);
         startBotRangedPoses(server, plans);
@@ -1285,7 +1271,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                 bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
                 bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
             }
-            case ENCHANTED_SWORD -> {
+            case DIAMOND_SWORD_AND_TOTEM -> {
                 bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
                 bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TOTEM_OF_UNDYING));
             }
@@ -1328,13 +1314,50 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         player.setDeltaMovement(Vec3.ZERO);
     }
 
-    private static void waitForPlayerAt(
-            final ClientGameTestContext context, final Vec3 target, final boolean expectMounted) {
+    private static void waitForPlayerAt(final ClientGameTestContext context, final Vec3 target) {
         context.waitFor(
                 client ->
                         client.player != null
                                 && client.player.position().distanceTo(target) < 1.0D
-                                && ((client.player.getVehicle() != null) == expectMounted),
+                                && client.player.getVehicle() == null,
+                SYNC_TIMEOUT_TICKS);
+    }
+
+    private static void verifyBotCombatEquipmentSynced(
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final List<RiderPlan> plans) {
+        final List<SyncedWeaponCheck> checks =
+                server.computeOnServer(
+                        minecraftServer ->
+                                plans.stream()
+                                        .map(
+                                                plan ->
+                                                        new SyncedWeaponCheck(
+                                                                plan.bot().player().getId(),
+                                                                plan.bot()
+                                                                        .player()
+                                                                        .getPlainTextName(),
+                                                                plan.weapon()
+                                                                                == EnumWeaponKit
+                                                                                        .BOW_DRAWING
+                                                                        ? Items.BOW
+                                                                        : Items.CROSSBOW))
+                                        .toList());
+        context.waitFor(
+                client -> {
+                    if (client.level == null) {
+                        return false;
+                    }
+                    for (SyncedWeaponCheck check : checks) {
+                        final Entity entity = client.level.getEntity(check.entityId());
+                        if (!(entity instanceof Player remote)
+                                || !remote.getMainHandItem().is(check.expectedMainHand())) {
+                            return false;
+                        }
+                    }
+                    return true;
+                },
                 SYNC_TIMEOUT_TICKS);
     }
 
@@ -1387,10 +1410,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         .withDestinationDir(outputDir));
     }
 
-    /**
-     * Finds a sunlit natural ridge or hillside overlooking trees, terrain relief, and open sky so
-     * both the grounded three-tiers shot and the elevated flight shots frame a scenic vista.
-     */
     private static ScenicOverlook findScenicOverlook(final ServerLevel level) {
         final BlockPos spawn = level.getRespawnData().pos();
         ScenicOverlook best = null;
@@ -1573,7 +1592,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
 
     private enum EnumWeaponKit {
         SWORD_AND_SHIELD,
-        ENCHANTED_SWORD,
+        DIAMOND_SWORD_AND_TOTEM,
         SPYGLASS_AND_TORCH,
         BOW_IDLE,
         BOW_DRAWING,
@@ -1597,21 +1616,22 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
             EnumArmorKit armor,
             EnumWeaponKit weapon) {}
 
-    /**
-     * A real tracked {@link ServerPlayer} backed by an in-memory Netty channel so the client
-     * renders genuine multiplayer riders, armor, held weapons, and carpet flights.
-     */
+    private record SyncedWeaponCheck(int entityId, String name, Item expectedMainHand) {}
+
     private static final class GalleryBot implements AutoCloseable {
         private final MinecraftServer server;
         private final ServerPlayer player;
+        private final Connection connection;
         private final EmbeddedChannel channel;
 
         private GalleryBot(
                 final MinecraftServer server,
                 final ServerPlayer player,
+                final Connection connection,
                 final EmbeddedChannel channel) {
             this.server = server;
             this.player = player;
+            this.connection = connection;
             this.channel = channel;
         }
 
@@ -1640,13 +1660,9 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                                                             keepAlive.getId())));
                                         }
                                     }
-                                    if (msg instanceof Packet<?>) {
-                                        ReferenceCountUtil.release(msg);
-                                        promise.setSuccess();
-                                        return;
-                                    }
-                                    // Swallow pipeline configuration tasks after Connection records
-                                    // the active packetListener (Connection.java:194-210 in 26.3).
+                                    // Swallow outbound packets and pipeline configuration tasks
+                                    // after Connection records packetListener
+                                    // (Connection.java:194-210 in 26.3).
                                     ReferenceCountUtil.release(msg);
                                     promise.setSuccess();
                                 }
@@ -1657,7 +1673,15 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                             connection, player, CommonListenerCookie.createInitial(profile, false));
             player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
             player.setGameMode(GameType.SURVIVAL);
-            return new GalleryBot(server, player, channel);
+            // ServerConnectionListener.tick() is the only caller of Connection.tick() ->
+            // ServerGamePacketListenerImpl.tick() -> ServerPlayer.doTick(), which syncs
+            // equipment changes and ticks item use (ServerConnectionListener.java:168-178,
+            // ServerGamePacketListenerImpl.java:301-327, ServerPlayer.java:657-660 in 26.3).
+            final List<Connection> connections = server.getConnection().getConnections();
+            synchronized (connections) {
+                connections.add(connection);
+            }
+            return new GalleryBot(server, player, connection, channel);
         }
 
         private ServerPlayer player() {
@@ -1666,10 +1690,17 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
 
         @Override
         public void close() {
-            this.player.stopUsingItem();
-            this.player.stopRiding();
-            this.server.getPlayerList().remove(this.player);
-            this.channel.close();
+            final List<Connection> connections = this.server.getConnection().getConnections();
+            synchronized (connections) {
+                connections.remove(this.connection);
+            }
+            try {
+                this.player.stopUsingItem();
+                this.player.stopRiding();
+                this.server.getPlayerList().remove(this.player);
+            } finally {
+                this.channel.close();
+            }
         }
     }
 }

@@ -66,7 +66,7 @@ def prepareGalleryRun = tasks.register('prepareGalleryRun') {
 				false,
 				ClientGameTestOptions.DEFAULT_CAPTURE_FPS
 		))
-		options.put("renderClouds", "\"fancy\"")
+		options.put("renderClouds", "\"true\"")
 		options.put("biomeBlendRadius", "2")
 		options.put("entityDistanceScaling", "1.0")
 		options.put("mipmapLevels", "4")
@@ -89,7 +89,6 @@ tasks.register('captureGallery', ClientGameTestProductionRunTask) {
 			'-Dfabric.client.gametest',
 			'-Dfabric.client.gametest.disableNetworkSynchronizer=true',
 			'-Dminecraftmodconventions.clientGameTest=true',
-			'-Dminecraftmodconventions.clientGameTestRecorder.inputOverlay=false',
 			"-Dmagic_carpet.gallery.outputDir=${galleryOutputDir.get().asFile.absolutePath}"
 	)
 	programArgs.addAll('--username', 'Alex')
