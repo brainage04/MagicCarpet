@@ -46,23 +46,27 @@ class MagicCarpetModelGeometryTest {
     @Test
     void noCoplanarOverlappingFacesInAnyShape() {
         for (int shape = 0; shape < SHAPE_COUNT; shape++) {
-            final List<Quad> quads = renderAllQuads(shape, 0.0F, 0.0F);
-            final List<String> overlaps = new ArrayList<>();
-            for (int a = 0; a < quads.size(); a++) {
-                for (int b = a + 1; b < quads.size(); b++) {
-                    if (overlaps(quads.get(a), quads.get(b))) {
-                        overlaps.add(quads.get(a).name() + " and " + quads.get(b).name());
+            for (float speed : new float[] {0.0F, TEST_SPEED}) {
+                final List<Quad> quads = renderAllQuads(shape, TEST_AGE_TICKS, speed);
+                final List<String> overlaps = new ArrayList<>();
+                for (int a = 0; a < quads.size(); a++) {
+                    for (int b = a + 1; b < quads.size(); b++) {
+                        if (overlaps(quads.get(a), quads.get(b))) {
+                            overlaps.add(quads.get(a).name() + " and " + quads.get(b).name());
+                        }
                     }
                 }
+                assertTrue(
+                        overlaps.isEmpty(),
+                        "Shape "
+                                + shape
+                                + " (speed "
+                                + speed
+                                + ") draws "
+                                + overlaps.size()
+                                + " coplanar face pairs: "
+                                + overlaps);
             }
-            assertTrue(
-                    overlaps.isEmpty(),
-                    "Shape "
-                            + shape
-                            + " draws "
-                            + overlaps.size()
-                            + " coplanar face pairs: "
-                            + overlaps);
         }
     }
 
@@ -70,7 +74,7 @@ class MagicCarpetModelGeometryTest {
     void bodySurfaceMeetsCleanlyAtEveryInteriorJoint() {
         for (int shape = 0; shape < SHAPE_COUNT; shape++) {
             final boolean curls = (shape & 2) != 0;
-            final List<Quad> quads = renderAllQuads(shape, TEST_AGE_TICKS, TEST_SPEED);
+            final List<Quad> quads = renderBodyQuads(shape, TEST_AGE_TICKS, TEST_SPEED);
             assertFalse(quads.isEmpty(), "Shape " + shape + " draws no geometry");
 
             for (int joint = 1; joint < SEGMENTS; joint++) {
@@ -80,19 +84,30 @@ class MagicCarpetModelGeometryTest {
                 assertTrue(
                         before.size() >= QUAD_VERTICES,
                         "Shape " + shape + " joint " + joint + " has no ring before it: " + before);
-                assertEquals(
-                        before,
-                        after,
-                        "Shape "
-                                + shape
-                                + " joint "
-                                + joint
-                                + " leaves a seam: before="
-                                + before
-                                + " after="
-                                + after);
+                if (curls && joint == 1) {
+                    assertTrue(
+                            after.containsAll(before),
+                            "Shape "
+                                    + shape
+                                    + " joint 1 drops cut-segment vertices: before="
+                                    + before
+                                    + " after="
+                                    + after);
+                } else {
+                    assertEquals(
+                            before,
+                            after,
+                            "Shape "
+                                    + shape
+                                    + " joint "
+                                    + joint
+                                    + " leaves a seam: before="
+                                    + before
+                                    + " after="
+                                    + after);
+                }
                 assertTrue(
-                        isClosedRing(before),
+                        isClosedRing(before) && isClosedRing(after),
                         "Shape " + shape + " joint " + joint + " ring is open: " + before);
 
                 final List<Quad> endFaces = endFacesAt(quads, z);
@@ -126,7 +141,7 @@ class MagicCarpetModelGeometryTest {
     void backEndSideBordersAreClosedForAllShapes() {
         final float backZ = (FRONT_Z + SEGMENTS * SEGMENT_LENGTH) / BLOCK_SCALE;
         for (int shape = 0; shape < SHAPE_COUNT; shape++) {
-            final List<Quad> quads = renderAllQuads(shape, 0.0F, 0.0F);
+            final List<Quad> quads = renderBodyQuads(shape, 0.0F, 0.0F);
             final List<Quad> backCaps = endFacesAt(quads, backZ);
             boolean hasLeftBorderCap = false;
             boolean hasRightBorderCap = false;
@@ -196,6 +211,22 @@ class MagicCarpetModelGeometryTest {
         }
     }
 
+    private static List<Quad> renderBodyQuads(
+            final int shape, final float ageInTicks, final float speed) {
+        final MagicCarpetEntityModel model =
+                new MagicCarpetEntityModel(
+                        MagicCarpetEntityModel.createBodyLayer((shape & 1) != 0, (shape & 2) != 0)
+                                .bakeRoot());
+        final MagicCarpetEntityRenderState state = new MagicCarpetEntityRenderState();
+        state.ageInTicks = ageInTicks;
+        state.speed = speed;
+        model.setupAnim(state);
+
+        final Recorder recorder = new Recorder();
+        model.renderBody(new PoseStack().last(), recorder, state.pose, 0, 0, -1);
+        return recorder.quads;
+    }
+
     private static List<Quad> renderAllQuads(
             final int shape, final float ageInTicks, final float speed) {
         final MagicCarpetEntityModel model =
@@ -208,6 +239,9 @@ class MagicCarpetModelGeometryTest {
         model.setupAnim(state);
 
         final Recorder recorder = new Recorder();
+        final PoseStack bodyPose = new PoseStack();
+        MagicCarpetEntityModel.transformBody(bodyPose, state.pose);
+        model.renderBody(bodyPose.last(), recorder, state.pose, 0, 0, -1);
         model.renderToBuffer(new PoseStack(), recorder, 0, 0, -1);
         return recorder.quads;
     }
@@ -293,15 +327,13 @@ class MagicCarpetModelGeometryTest {
     }
 
     private static float projectedArea(final Quad first, final Quad second) {
-        final Vector3f along =
-                new Vector3f(first.points()[1]).sub(first.points()[0]).normalize();
+        final Vector3f along = new Vector3f(first.points()[1]).sub(first.points()[0]).normalize();
         final Vector3f across = new Vector3f(first.normal()).cross(along).normalize();
         List<Vector3f> clipped = new ArrayList<>(List.of(first.points()));
         for (int edge = 0; edge < second.points().length; edge++) {
             final Vector3f from = second.points()[edge];
             final Vector3f to = second.points()[(edge + 1) % second.points().length];
-            final Vector3f inward =
-                    new Vector3f(second.normal()).cross(new Vector3f(to).sub(from));
+            final Vector3f inward = new Vector3f(second.normal()).cross(new Vector3f(to).sub(from));
             clipped = clip(clipped, from, inward);
             if (clipped.isEmpty()) {
                 return 0.0F;

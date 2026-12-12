@@ -93,6 +93,8 @@ public class MagicCarpetEntityRenderer
         matrices.rotateDegrees(Axis.ZP, state.roll);
 
         final MagicCarpetEntityModel model = this.models[state.shape];
+        submitBody(queue, matrices, model, state, this.renderType, state.lightCoords, -1);
+        submitBodyOutline(queue, matrices, model, state, this.renderType);
         queue.submitModel(
                 model,
                 state,
@@ -102,6 +104,14 @@ public class MagicCarpetEntityRenderer
                 OverlayTexture.NO_OVERLAY,
                 state.outlineColor);
         if (state.glow) {
+            submitBody(
+                    queue,
+                    matrices,
+                    model,
+                    state,
+                    this.emissiveRenderType,
+                    LightCoordsUtil.FULL_BRIGHT,
+                    -1);
             queue.submitModel(
                     model,
                     state,
@@ -115,6 +125,47 @@ public class MagicCarpetEntityRenderer
         matrices.popPose();
 
         super.submit(state, matrices, queue, cameraState);
+    }
+
+    private static void submitBody(
+            final SubmitNodeCollector queue,
+            final PoseStack matrices,
+            final MagicCarpetEntityModel model,
+            final MagicCarpetEntityRenderState state,
+            final RenderType type,
+            final int light,
+            final int color) {
+        matrices.pushPose();
+        MagicCarpetEntityModel.transformBody(matrices, state.pose);
+        queue.submitCustomGeometry(
+                matrices,
+                type,
+                (pose, buffer) ->
+                        model.renderBody(
+                                pose, buffer, state.pose, light, OverlayTexture.NO_OVERLAY, color));
+        matrices.popPose();
+    }
+
+    private static void submitBodyOutline(
+            final SubmitNodeCollector queue,
+            final PoseStack matrices,
+            final MagicCarpetEntityModel model,
+            final MagicCarpetEntityRenderState state,
+            final RenderType type) {
+        if (state.outlineColor == 0) {
+            return;
+        }
+        type.outline()
+                .ifPresent(
+                        outline ->
+                                submitBody(
+                                        queue,
+                                        matrices,
+                                        model,
+                                        state,
+                                        outline,
+                                        LightCoordsUtil.FULL_BRIGHT,
+                                        state.outlineColor));
     }
 
     @Override
@@ -135,6 +186,7 @@ public class MagicCarpetEntityRenderer
         state.speed = Mth.lerp(tickDelta, entity.prevAnimationSpeed, entity.animationSpeed);
         state.animationOffset =
                 (entity.getId() * ANIMATION_OFFSET_MULTIPLIER) % ANIMATION_OFFSET_PERIOD;
+        state.pose.set(state);
         final CarpetTier.Model model = entity.tier().model();
         state.shape = shape(model);
         state.glow = model.glow();
