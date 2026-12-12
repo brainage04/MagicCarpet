@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
 public final class MagicCarpetBodyMesh {
     private static final float TEXTURE_WIDTH = MagicCarpetEntityModel.TEXTURE_WIDTH;
     private static final float TEXTURE_HEIGHT = MagicCarpetEntityModel.TEXTURE_HEIGHT;
-    private static final float BLOCK_SCALE = 16.0F;
+    private static final float BLOCK_SCALE = MagicCarpetPose.BLOCK_SCALE;
 
     private static final float HALF_WIDTH = 12.0F;
     private static final float BODY_WIDTH = 24.0F;

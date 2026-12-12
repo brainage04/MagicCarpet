@@ -26,13 +26,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.EnumSet;
-import java.util.HexFormat;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Properties;
@@ -47,6 +43,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.UUIDUtil;
@@ -59,8 +56,10 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -336,7 +335,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         context, server, "MagicCarpet Natural Gallery");
                 connected = true;
                 ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
-                prestageRosterSkins(context, roster);
                 applyViewerRosterSkin(context, server, playerName, roster.viewer());
                 waitForRosterSkins(context, roster);
                 context.runOnClient(
@@ -432,14 +430,12 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
             final List<RosterPlayer> fallbackBots = new ArrayList<>();
             for (String name : DEFAULT_BOT_NAMES) {
                 fallbackBots.add(
-                        new RosterPlayer(
-                                name, UUIDUtil.createOfflinePlayerUUID(name), null, null, null));
+                        new RosterPlayer(name, UUIDUtil.createOfflinePlayerUUID(name), null, null));
             }
             return new GalleryRoster(
                     new RosterPlayer(
                             defaultViewerName,
                             UUIDUtil.createOfflinePlayerUUID(defaultViewerName),
-                            null,
                             null,
                             null),
                     fallbackBots);
@@ -459,7 +455,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         continue;
                     }
                     final RosterPlayer parsed =
-                            parseRosterPlayer(element.getAsJsonObject(), ownerName, rosterPath);
+                            parseRosterPlayer(element.getAsJsonObject(), ownerName);
                     if (parsed.name().equalsIgnoreCase(defaultViewerName)
                             || (viewer == null && parsed.name().equalsIgnoreCase(ownerName))) {
                         viewer = parsed;
@@ -468,33 +464,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     }
                 }
             } else {
-                if (root.has("viewer") && root.get("viewer").isJsonObject()) {
-                    viewer =
-                            parseRosterPlayer(
-                                    root.getAsJsonObject("viewer"), defaultViewerName, rosterPath);
-                }
-                if (root.has("bots") && root.get("bots").isJsonArray()) {
-                    final JsonArray array = root.getAsJsonArray("bots");
-                    for (int i = 0; i < array.size() && bots.size() < MAX_ROSTER_BOTS; i++) {
-                        final JsonElement element = array.get(i);
-                        if (element.isJsonObject()) {
-                            final String fallback =
-                                    DEFAULT_BOT_NAMES.get(bots.size() % DEFAULT_BOT_NAMES.size());
-                            bots.add(
-                                    parseRosterPlayer(
-                                            element.getAsJsonObject(), fallback, rosterPath));
-                        } else if (element.isJsonPrimitive()) {
-                            final String name = element.getAsString();
-                            bots.add(
-                                    new RosterPlayer(
-                                            name,
-                                            UUIDUtil.createOfflinePlayerUUID(name),
-                                            null,
-                                            null,
-                                            null));
-                        }
-                    }
-                }
+                throw new IllegalStateException(
+                        "Gallery roster " + rosterPath + " is missing required 'players' array");
             }
             if (viewer == null) {
                 viewer =
@@ -502,14 +473,12 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 defaultViewerName,
                                 UUIDUtil.createOfflinePlayerUUID(defaultViewerName),
                                 null,
-                                null,
                                 null);
             }
             while (bots.size() < REQUIRED_BOTS) {
                 final String name = DEFAULT_BOT_NAMES.get(bots.size());
                 bots.add(
-                        new RosterPlayer(
-                                name, UUIDUtil.createOfflinePlayerUUID(name), null, null, null));
+                        new RosterPlayer(name, UUIDUtil.createOfflinePlayerUUID(name), null, null));
             }
             MagicCarpet.LOGGER.info(
                     "Loaded gallery roster from {} (viewer='{}' textured={}, bots={})",
@@ -524,26 +493,14 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     }
 
     private static RosterPlayer parseRosterPlayer(
-            final JsonObject object, final String fallbackName, final Path rosterPath) {
+            final JsonObject object, final String fallbackName) {
         final String name = optionalString(object, "name", fallbackName);
         final String uuidString = optionalString(object, "uuid", null);
         final UUID uuid =
                 uuidString == null ? UUIDUtil.createOfflinePlayerUUID(name) : parseUuid(uuidString);
-        final String texturesValue =
-                optionalString(
-                        object, "textures_value", optionalString(object, "texturesValue", null));
-        final String texturesSignature =
-                optionalString(
-                        object,
-                        "textures_signature",
-                        optionalString(object, "texturesSignature", null));
-        final String skinPathRaw =
-                optionalString(object, "skin_path", optionalString(object, "skinPath", null));
-        final Path skinPath =
-                skinPathRaw == null
-                        ? null
-                        : rosterPath.toAbsolutePath().getParent().resolve(skinPathRaw);
-        return new RosterPlayer(name, uuid, texturesValue, texturesSignature, skinPath);
+        final String texturesValue = optionalString(object, "textures_value", null);
+        final String texturesSignature = optionalString(object, "textures_signature", null);
+        return new RosterPlayer(name, uuid, texturesValue, texturesSignature);
     }
 
     private static @Nullable String optionalString(
@@ -577,80 +534,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         return new GameProfile(overrideId, entry.name(), new PropertyMap(builder.build()));
     }
 
-    private static void prestageRosterSkins(
-            final ClientGameTestContext context, final GalleryRoster roster) {
-        final Path skinsDir = findClientSkinsDir(context);
-        if (skinsDir == null) {
-            return;
-        }
-        final List<RosterPlayer> all = new ArrayList<>();
-        all.add(roster.viewer());
-        all.addAll(roster.bots());
-        for (RosterPlayer entry : all) {
-            if (entry.skinPath() == null
-                    || !Files.isRegularFile(entry.skinPath())
-                    || entry.texturesValue() == null) {
-                continue;
-            }
-            final String skinHash = extractSkinUrlHash(entry.texturesValue());
-            if (skinHash == null) {
-                continue;
-            }
-            final String sha1 = sha1UnencodedChars(skinHash);
-            final Path destination =
-                    skinsDir.resolve(sha1.length() > 2 ? sha1.substring(0, 2) : "xx").resolve(sha1);
-            try {
-                Files.createDirectories(destination.getParent());
-                Files.copy(entry.skinPath(), destination, StandardCopyOption.REPLACE_EXISTING);
-            } catch (IOException e) {
-                MagicCarpet.LOGGER.warn(
-                        "Failed to pre-stage cached skin {} to {}: {}",
-                        entry.skinPath(),
-                        destination,
-                        e.getMessage());
-            }
-        }
-    }
-
-    private static String sha1UnencodedChars(final String value) {
-        try {
-            final MessageDigest digest = MessageDigest.getInstance("SHA-1");
-            return HexFormat.of()
-                    .formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_16LE)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-1 unavailable", e);
-        }
-    }
-
-    private static @Nullable Path findClientSkinsDir(final ClientGameTestContext context) {
-        final Path gameDir = context.computeOnClient(client -> client.gameDirectory.toPath());
-        final Path localSkins = gameDir.resolve("assets").resolve("skins");
-        if (Files.isDirectory(localSkins.getParent())) {
-            return localSkins;
-        }
-        return null;
-    }
-
-    private static @Nullable String extractSkinUrlHash(final String texturesValue) {
-        try {
-            final String decoded =
-                    new String(Base64.getDecoder().decode(texturesValue), StandardCharsets.UTF_8);
-            final JsonObject root = JsonParser.parseString(decoded).getAsJsonObject();
-            if (!root.has("textures")) {
-                return null;
-            }
-            final JsonObject textures = root.getAsJsonObject("textures");
-            if (!textures.has("SKIN")) {
-                return null;
-            }
-            final String url = textures.getAsJsonObject("SKIN").get("url").getAsString();
-            final int slash = url.lastIndexOf('/');
-            return slash >= 0 && slash + 1 < url.length() ? url.substring(slash + 1) : null;
-        } catch (RuntimeException e) {
-            return null;
-        }
-    }
-
     private static void applyViewerRosterSkin(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
@@ -659,6 +542,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         if (viewerRoster.texturesValue() == null) {
             return;
         }
+        final LocalPlayer previousPlayer = context.computeOnClient(client -> client.player);
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer viewer = player(minecraftServer, playerName);
@@ -688,11 +572,32 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         viewer.connection.send(
                                 new ClientboundPlayerInfoRemovePacket(List.of(viewer.getUUID())));
                         viewer.connection.send(addPacket);
+                        // AbstractClientPlayer caches playerInfo once
+                        // (AbstractClientPlayer.java:20, 35-41 in 26.3). A same-dimension respawn
+                        // plus LEVEL_CHUNKS_LOAD_START creates a fresh LocalPlayer bound to the
+                        // new PlayerInfo and completes LevelLoadTracker
+                        // (ClientPacketListener.java:1289-1330, 1602-1603 in 26.3).
+                        viewer.connection.send(
+                                new ClientboundRespawnPacket(
+                                        viewer.createCommonSpawnInfo(viewer.level()),
+                                        ClientboundRespawnPacket.KEEP_ALL_DATA));
+                        viewer.connection.send(
+                                new ClientboundGameEventPacket(
+                                        ClientboundGameEventPacket.LEVEL_CHUNKS_LOAD_START, 0.0F));
+                        teleportPlayer(
+                                viewer, viewer.position(), viewer.getYRot(), viewer.getXRot());
                     } finally {
                         buf.release();
                     }
                 });
-        context.waitTick();
+        context.waitFor(
+                client ->
+                        client.player != null
+                                && client.player != previousPlayer
+                                && client.gui.screen() == null
+                                && client.getConnection() != null
+                                && client.getConnection().hasClientLoaded(),
+                SYNC_TIMEOUT_TICKS);
     }
 
     private static void waitForRosterSkins(
@@ -705,7 +610,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         }
         context.waitFor(
                 client -> {
-                    if (client.getConnection() == null) {
+                    if (client.getConnection() == null || client.player == null) {
                         return false;
                     }
                     for (PlayerInfo info : client.getConnection().getOnlinePlayers()) {
@@ -721,7 +626,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                 SKIN_WAIT_TICKS);
         context.runOnClient(
                 client -> {
-                    if (client.getConnection() == null) {
+                    if (client.getConnection() == null || client.player == null) {
                         return;
                     }
                     for (PlayerInfo info : client.getConnection().getOnlinePlayers()) {
@@ -730,6 +635,24 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 info.getProfile().name(),
                                 info.getSkin().body().texturePath(),
                                 info.getSkin().secure());
+                    }
+                    if (roster.viewer().texturesValue() != null) {
+                        final PlayerInfo viewerInfo =
+                                client.getConnection().getPlayerInfo(client.player.getUUID());
+                        require(viewerInfo != null, "Expected PlayerInfo for local viewer");
+                        require(
+                                client.player
+                                        .getSkin()
+                                        .body()
+                                        .texturePath()
+                                        .equals(viewerInfo.getSkin().body().texturePath()),
+                                "LocalPlayer cached stale skin "
+                                        + client.player.getSkin().body().texturePath()
+                                        + " instead of "
+                                        + viewerInfo.getSkin().body().texturePath());
+                        require(
+                                client.player.getSkin().secure(),
+                                "Expected signed Mojang skin on local viewer");
                     }
                 });
     }
@@ -743,7 +666,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         uiState.setWorldType(new WorldCreationUiState.WorldTypeEntry(normalPreset));
         uiState.setSeed(GALLERY_SEED);
         uiState.setGenerateStructures(true);
-        uiState.setDifficulty(Difficulty.PEACEFUL);
+        uiState.setDifficulty(Difficulty.EASY);
     }
 
     private static Properties naturalServerProperties() {
@@ -757,7 +680,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         properties.setProperty(
                 "simulation-distance", Integer.toString(GALLERY_SIMULATION_DISTANCE));
         properties.setProperty("spawn-protection", "0");
-        properties.setProperty("difficulty", "peaceful");
+        properties.setProperty("difficulty", "easy");
         properties.setProperty("spawn-monsters", "false");
         properties.setProperty("pvp", "true");
         properties.setProperty("max-players", Integer.toString(MAX_PLAYERS));
@@ -776,6 +699,9 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         server.getGameRules().set(GameRules.SPAWN_MOBS, false, server);
         server.getGameRules().set(GameRules.SHOW_ADVANCEMENT_MESSAGES, false, server);
         server.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, server);
+        // Disable natural regeneration (GameRules.java:62 in 26.3) so varied survival health and
+        // food levels remain intact across shots.
+        server.getGameRules().set(GameRules.NATURAL_HEALTH_REGENERATION, false, server);
         // Disable the waypoint locator bar via the vanilla game rule (GameRules.java:49 in 26.3)
         // so spectator shots stay clean and survival shots display the XP bar.
         server.getGameRules().set(GameRules.LOCATOR_BAR, false, server);
@@ -1018,7 +944,15 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         try {
             waitForServerForward(context, server, playerName);
             context.waitTicks(BASIC_FLIGHT_TICKS);
-            resetViewerXp(server, playerName, BASIC_XP_LEVEL, BASIC_XP_PROGRESS);
+            syncViewerHudState(
+                    context,
+                    server,
+                    playerName,
+                    BASIC_HEALTH,
+                    BASIC_FOOD,
+                    false,
+                    BASIC_XP_LEVEL,
+                    BASIC_XP_PROGRESS);
             clearHudNoise(context);
             captureShot(context, outputDir, SHOT_BASIC_FLIGHT);
         } finally {
@@ -1040,7 +974,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         .add(forward.scale(14.0D))
                         .add(0.0D, MULTI_ALTITUDE_ABOVE_GROUND, 0.0D);
 
-        // Faster carpet tiers fly further ahead; players are spaced out cleanly across the sky.
         final List<RiderPlan> plans =
                 List.of(
                         new RiderPlan(
@@ -1152,7 +1085,15 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
             waitForServerForward(context, server, playerName);
             activateBotInputs(server, plans);
             context.waitTicks(MULTI_FLIGHT_TICKS);
-            resetViewerXp(server, playerName, MULTI_XP_LEVEL, MULTI_XP_PROGRESS);
+            syncViewerHudState(
+                    context,
+                    server,
+                    playerName,
+                    MULTI_HEALTH,
+                    MULTI_FOOD,
+                    false,
+                    MULTI_XP_LEVEL,
+                    MULTI_XP_PROGRESS);
             clearHudNoise(context);
             captureShot(context, outputDir, SHOT_MULTI_RIDER);
         } finally {
@@ -1187,7 +1128,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final float squadYaw = wrapDegrees(overlook.yaw() - 15.0F);
         final Vec3 squadForward = horizontalForward(squadYaw);
         final Vec3 squadRight = horizontalRight(squadYaw);
-        // Six riders ordered by tier: Legendary ahead, Advanced mid-pack, Basic trailing behind.
         final List<RiderPlan> plans =
                 List.of(
                         new RiderPlan(
@@ -1310,10 +1250,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         .add(forward.scale(16.0D))
                         .add(0.0D, COMBAT_ALTITUDE_ABOVE_GROUND, 0.0D);
 
-        // Duel 1 (foreground 1v1): viewer vs bot 0.
         final Vec3 rivalHero =
                 viewerHero.add(forward.scale(14.0D)).add(right.scale(-1.2D)).add(0.0D, 0.8D, 0.0D);
-        // Duel 2 (left mid-ground 1v1): bot 1 vs bot 2.
         final Vec3 leftDuelA =
                 viewerHero.add(forward.scale(22.0D)).add(right.scale(-20.0D)).add(0.0D, 2.2D, 0.0D);
         final Vec3 leftDuelB =
@@ -1321,7 +1259,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         .add(forward.scale(26.5D))
                         .add(right.scale(-10.5D))
                         .add(0.0D, -0.8D, 0.0D);
-        // Duel 3 (right background 1v1): bot 3 vs bot 4.
         final Vec3 rightDuelA =
                 viewerHero.add(forward.scale(23.0D)).add(right.scale(14.5D)).add(0.0D, 3.0D, 0.0D);
         final Vec3 rightDuelB =
@@ -1333,7 +1270,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final List<RiderPlan> plans =
                 List.of(
                         new RiderPlan(
-                                botAt(bots, 12),
+                                botAt(bots, 0),
                                 ModEntities.legendary(),
                                 rivalHero,
                                 yawTowards(rivalHero, viewerHero),
@@ -1342,7 +1279,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 EnumArmorKit.FULL_DIAMOND,
                                 EnumWeaponKit.BOW_DRAWING_SHIELD),
                         new RiderPlan(
-                                botAt(bots, 0),
+                                botAt(bots, 1),
                                 ModEntities.advanced(),
                                 leftDuelA,
                                 yawTowards(leftDuelA, leftDuelB),
@@ -1360,7 +1297,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 EnumArmorKit.FULL_IRON,
                                 EnumWeaponKit.CHARGED_CROSSBOW_SHIELD),
                         new RiderPlan(
-                                botAt(bots, 4),
+                                botAt(bots, 3),
                                 ModEntities.legendary(),
                                 rightDuelA,
                                 yawTowards(rightDuelA, rightDuelB),
@@ -1369,7 +1306,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 EnumArmorKit.MOSTLY_DIAMOND,
                                 EnumWeaponKit.BOW_DRAWING_OPEN),
                         new RiderPlan(
-                                botAt(bots, 6),
+                                botAt(bots, 4),
                                 ModEntities.advanced(),
                                 rightDuelB,
                                 yawTowards(rightDuelB, rightDuelA),
@@ -1487,7 +1424,15 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 EnumArrowStyle.SPECTRAL);
                     });
             context.waitTicks(COMBAT_ARROW_FLIGHT_TICKS);
-            resetViewerXp(server, playerName, COMBAT_XP_LEVEL, COMBAT_XP_PROGRESS);
+            syncViewerHudState(
+                    context,
+                    server,
+                    playerName,
+                    COMBAT_HEALTH,
+                    COMBAT_FOOD,
+                    true,
+                    COMBAT_XP_LEVEL,
+                    COMBAT_XP_PROGRESS);
             clearHudNoise(context);
             captureShot(context, outputDir, SHOT_COMBAT_RIDER);
         } finally {
@@ -1546,7 +1491,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final List<RiderPlan> plans =
                 List.of(
                         new RiderPlan(
-                                botAt(bots, 1),
+                                botAt(bots, 6),
                                 ModEntities.legendary(),
                                 duelA1,
                                 yawTowards(duelA1, duelA2),
@@ -1555,7 +1500,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 EnumArmorKit.FULL_DIAMOND,
                                 EnumWeaponKit.BOW_DRAWING_SHIELD),
                         new RiderPlan(
-                                botAt(bots, 3),
+                                botAt(bots, 7),
                                 ModEntities.advanced(),
                                 duelA2,
                                 yawTowards(duelA2, duelA1),
@@ -1564,7 +1509,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 EnumArmorKit.HALF_IRON_HALF_DIAMOND,
                                 EnumWeaponKit.CHARGED_CROSSBOW_OPEN),
                         new RiderPlan(
-                                botAt(bots, 5),
+                                botAt(bots, 8),
                                 ModEntities.advanced(),
                                 duelB1,
                                 yawTowards(duelB1, duelB2),
@@ -1573,7 +1518,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 EnumArmorKit.IRON_PLUS_DIAMOND_CHEST,
                                 EnumWeaponKit.BOW_DRAWING_OPEN),
                         new RiderPlan(
-                                botAt(bots, 7),
+                                botAt(bots, 9),
                                 ModEntities.basic(),
                                 duelB2,
                                 yawTowards(duelB2, duelB1),
@@ -1582,7 +1527,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 EnumArmorKit.FULL_IRON,
                                 EnumWeaponKit.CHARGED_CROSSBOW_SHIELD),
                         new RiderPlan(
-                                botAt(bots, 8),
+                                botAt(bots, 10),
                                 ModEntities.legendary(),
                                 duelCSolo,
                                 yawTowards(duelCSolo, duelCFlankLeft),
@@ -1591,7 +1536,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 EnumArmorKit.FULL_DIAMOND,
                                 EnumWeaponKit.BOW_DRAWING_OPEN),
                         new RiderPlan(
-                                botAt(bots, 10),
+                                botAt(bots, 11),
                                 ModEntities.advanced(),
                                 duelCFlankLeft,
                                 yawTowards(duelCFlankLeft, duelCSolo),
@@ -1600,7 +1545,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 EnumArmorKit.MOSTLY_DIAMOND,
                                 EnumWeaponKit.BOW_DRAWING_SHIELD),
                         new RiderPlan(
-                                botAt(bots, 11),
+                                botAt(bots, 12),
                                 ModEntities.basic(),
                                 duelCFlankRight,
                                 yawTowards(duelCFlankRight, duelCSolo),
@@ -1819,8 +1764,12 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
 
     private static void stageBotsAtStart(
             final ServerLevel level, final List<RiderPlan> plans, final int flightTicks) {
+        final Set<UUID> seenBots = new HashSet<>();
         for (RiderPlan plan : plans) {
             final ServerPlayer bot = plan.bot().player();
+            require(
+                    seenBots.add(bot.getUUID()),
+                    "Duplicate bot " + bot.getPlainTextName() + " in gallery scene plan");
             bot.stopUsingItem();
             bot.stopRiding();
             bot.setGameMode(GameType.SURVIVAL);
@@ -2280,18 +2229,28 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         .withDestinationDir(outputDir));
     }
 
-    private static void resetViewerXp(
+    private static void syncViewerHudState(
+            final ClientGameTestContext context,
             final TestDedicatedServerContext server,
             final String playerName,
+            final float health,
+            final int foodLevel,
+            final boolean goldenAppleAbsorption,
             final int xpLevel,
             final float xpProgress) {
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer viewer = player(minecraftServer, playerName);
-                    viewer.setExperienceLevels(xpLevel);
-                    viewer.setExperiencePoints(
-                            Math.round(xpProgress * viewer.getXpNeededForNextLevel()));
+                    applyVitals(
+                            viewer, health, foodLevel, goldenAppleAbsorption, xpLevel, xpProgress);
                 });
+        context.waitFor(
+                client ->
+                        client.player != null
+                                && Math.abs(client.player.getHealth() - health) < 0.1F
+                                && client.player.getFoodData().getFoodLevel() == foodLevel
+                                && client.player.experienceLevel == xpLevel,
+                SYNC_TIMEOUT_TICKS);
     }
 
     private static @Nullable ScenicOverlook findScenicOverlookNear(
@@ -2509,8 +2468,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
             String name,
             UUID uuid,
             @Nullable String texturesValue,
-            @Nullable String texturesSignature,
-            @Nullable Path skinPath) {}
+            @Nullable String texturesSignature) {}
 
     private record GalleryRoster(RosterPlayer viewer, List<RosterPlayer> bots) {}
 

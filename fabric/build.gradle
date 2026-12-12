@@ -64,12 +64,8 @@ def galleryShotsFilter = providers.gradleProperty('galleryShots')
 def galleryUsername = providers.gradleProperty('galleryUsername').orNull
 if ((galleryUsername == null || galleryUsername.isBlank()) && galleryRosterText != null) {
 	def parsed = new JsonSlurper().parseText(galleryRosterText)
-	if (parsed instanceof Map) {
-		if (parsed.owner instanceof String && !parsed.owner.isBlank()) {
-			galleryUsername = parsed.owner
-		} else if (parsed.viewer instanceof Map && parsed.viewer.name instanceof String && !parsed.viewer.name.isBlank()) {
-			galleryUsername = parsed.viewer.name
-		}
+	if (parsed instanceof Map && parsed.owner instanceof String && !parsed.owner.isBlank()) {
+		galleryUsername = parsed.owner
 	}
 }
 if (galleryUsername == null || galleryUsername.isBlank()) {
@@ -88,14 +84,19 @@ def galleryGameTestJar = tasks.register('galleryGameTestJar', Jar) {
 def prepareGalleryRun = tasks.register('prepareGalleryRun') {
 	group = 'verification'
 	description = 'Writes showcase options and EULA for the natural-world gallery capture run.'
+	inputs.property('galleryRosterB64', galleryRosterB64 ?: '')
 	outputs.file(galleryRunDir.map { it.file('eula.txt') })
 	outputs.file(galleryRunDir.map { it.file('options.txt') })
+	outputs.upToDateWhen { false }
 	doLast {
 		def runPath = galleryRunDir.get().asFile.toPath()
 		java.nio.file.Files.createDirectories(runPath)
 		java.nio.file.Files.writeString(runPath.resolve('eula.txt'), "eula=true\n")
+		def stagedRoster = runPath.resolve('gallery-roster.json')
 		if (galleryRosterB64 != null && !galleryRosterB64.isBlank()) {
-			java.nio.file.Files.writeString(runPath.resolve('gallery-roster.json'), galleryRosterText)
+			java.nio.file.Files.writeString(stagedRoster, galleryRosterText)
+		} else {
+			java.nio.file.Files.deleteIfExists(stagedRoster)
 		}
 		def options = new LinkedHashMap(ClientGameTestOptions.options(
 				ClientGameTestOptions.Profile.SHOWCASE,

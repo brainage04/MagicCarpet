@@ -12,9 +12,10 @@ public final class MagicCarpetPose {
     public static final int SEGMENTS = 8;
     public static final float SEGMENT_LENGTH = 4.0F;
     public static final float FRONT_Z = -16.0F;
+    public static final float BLOCK_SCALE = 16.0F;
+    public static final float SPEED_CALM_REDUCTION = 0.6F;
 
     private static final float HOVER_HEIGHT = 1.0F;
-    private static final float SPEED_CALM_REDUCTION = 0.6F;
     private static final float BOB_AMPLITUDE = 0.5F;
     private static final float BOB_FREQUENCY = 0.1F;
     private static final float ROLL_AMPLITUDE = 0.03F;

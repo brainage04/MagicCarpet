@@ -2,6 +2,7 @@ package io.github.brainage04.magic_carpet.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import io.github.brainage04.magic_carpet.client.renderer.state.MagicCarpetEntityRenderState;
 import java.util.EnumSet;
 import java.util.List;
@@ -15,7 +16,6 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
-import org.joml.Quaternionf;
 
 /**
  * Tassels, curled corners, and segment pose for a magic carpet. The carpet body itself is drawn as
@@ -30,7 +30,7 @@ public class MagicCarpetEntityModel extends EntityModel<MagicCarpetEntityRenderS
     public static final int TEXTURE_WIDTH = 96;
     public static final int TEXTURE_HEIGHT = 48;
 
-    private static final float BLOCK_SCALE = 16.0F;
+    private static final float BLOCK_SCALE = MagicCarpetPose.BLOCK_SCALE;
     private static final float[] TASSEL_X = {-6.0F, -3.0F, 0.0F, 3.0F, 6.0F};
     private static final float TASSEL_DROOP = 0.6F;
     private static final float CURL_PITCH = 0.9F;
@@ -49,7 +49,7 @@ public class MagicCarpetEntityModel extends EntityModel<MagicCarpetEntityRenderS
     private static final float CURL_LIP_DEPTH = 2.0F;
     private static final float CURL_SIDE_OFFSET = 8.0F;
 
-    private static final float SPEED_CALM_REDUCTION = 0.6F;
+    private static final float SPEED_CALM_REDUCTION = MagicCarpetPose.SPEED_CALM_REDUCTION;
     private static final float TASSEL_FLUTTER_BASE_AMPLITUDE = 0.12F;
     private static final float TASSEL_FLUTTER_SPEED_AMPLITUDE = 0.3F;
     private static final float TASSEL_FLUTTER_BASE_FREQUENCY = 0.12F;
@@ -217,11 +217,12 @@ public class MagicCarpetEntityModel extends EntityModel<MagicCarpetEntityRenderS
      */
     public static void transformBody(final PoseStack matrices, final MagicCarpetPose pose) {
         matrices.translate(0.0F, pose.y() / BLOCK_SCALE, 0.0F);
-        matrices.rotate(new Quaternionf().rotationZYX(pose.zRot(), 0.0F, pose.xRot()));
+        matrices.rotate(Axis.ZP, pose.zRot());
+        matrices.rotate(Axis.XP, pose.xRot());
         matrices.translate(0.0F, 1.0F / BLOCK_SCALE, 0.0F);
     }
 
-    /** Draws the continuous body surface at the pose carried by {@code carpet}. */
+    /** Draws the continuous body surface at the pose carried by {@code carpetPose}. */
     public void renderBody(
             final PoseStack.Pose pose,
             final VertexConsumer buffer,
