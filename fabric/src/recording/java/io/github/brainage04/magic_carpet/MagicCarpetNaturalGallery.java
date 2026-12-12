@@ -23,6 +23,7 @@ import io.netty.channel.ChannelPromise;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.util.ReferenceCountUtil;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,6 +36,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
@@ -81,6 +83,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
@@ -125,11 +129,14 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final int SCREENSHOT_WIDTH = 1920;
     private static final int SCREENSHOT_HEIGHT = 1080;
     private static final int GALLERY_GUI_SCALE = 3;
-    private static final int GALLERY_VIEW_DISTANCE = 12;
-    private static final int GALLERY_SIMULATION_DISTANCE = 8;
+    private static final int GALLERY_VIEW_DISTANCE = 14;
+    private static final int GALLERY_SIMULATION_DISTANCE = 10;
+    private static final int GALLERY_ENTITY_BROADCAST_PERCENT = 300;
+    private static final double GALLERY_ENTITY_DISTANCE_SCALING = 3.0D;
+    private static final String DELUXE_DAVE_NAME = "Deluxe_Dave";
     private static final int NORMAL_FOV = 70;
     private static final int CLOSEUP_FOV = 42;
-    private static final int CHUNK_WINDOW_RADIUS = 8;
+    private static final int CHUNK_WINDOW_RADIUS = 12;
     private static final int CHUNK_WAIT_TIMEOUT_TICKS = 1600;
     private static final int RENDER_STABLE_TICKS = 12;
     private static final int RENDER_WAIT_TIMEOUT_TICKS = 800;
@@ -188,12 +195,12 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final float BASIC_FLIGHT_PITCH = 16.0F;
     private static final int BASIC_FLIGHT_TICKS = 22;
 
-    private static final double MULTI_ALTITUDE_ABOVE_GROUND = 26.0D;
-    private static final float MULTI_RIDER_PITCH = 11.0F;
+    private static final double MULTI_ALTITUDE_ABOVE_GROUND = 28.0D;
+    private static final float MULTI_RIDER_PITCH = 5.5F;
     private static final int MULTI_FLIGHT_TICKS = 16;
-    private static final double MULTI_SPECTATOR_BACK = 20.5D;
-    private static final double MULTI_SPECTATOR_RIGHT = 15.5D;
-    private static final double MULTI_SPECTATOR_HEIGHT = 8.5D;
+    private static final double MULTI_SPECTATOR_BACK = 62.0D;
+    private static final double MULTI_SPECTATOR_RIGHT = 12.0D;
+    private static final double MULTI_SPECTATOR_HEIGHT = 11.0D;
 
     private static final double COMBAT_ALTITUDE_ABOVE_GROUND = 30.0D;
     private static final float COMBAT_RIDER_PITCH = 10.0F;
@@ -290,6 +297,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     HudElementRegistry.removeElement(RECORDING_HUD_ID);
                     client.options.guiScale().set(GALLERY_GUI_SCALE);
                     client.options.renderDistance().set(GALLERY_VIEW_DISTANCE);
+                    client.options.entityDistanceScaling().set(GALLERY_ENTITY_DISTANCE_SCALING);
                     client.options.particles().set(ParticleStatus.ALL);
                     client.options.chunkSectionFadeInTime().set(0.0D);
                     client.options.notificationDisplayTime().set(0.5D);
@@ -337,9 +345,13 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                 ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
                 applyViewerRosterSkin(context, server, playerName, roster.viewer());
                 waitForRosterSkins(context, roster);
+                applySlimArmOverrideIfPresent(context, DELUXE_DAVE_NAME);
                 context.runOnClient(
                         client -> {
                             client.options.renderDistance().set(GALLERY_VIEW_DISTANCE);
+                            client.options
+                                    .entityDistanceScaling()
+                                    .set(GALLERY_ENTITY_DISTANCE_SCALING);
                             client.options.broadcastOptions();
                             client.options.particles().set(ParticleStatus.ALL);
                             client.gui.hud.getChat().clearMessages(false);
@@ -657,6 +669,51 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                 });
     }
 
+    /**
+     * Overrides the client skin model to 3px slim arms for {@code targetName} when present in the
+     * online roster (PlayerInfo.java:17, 83-89; AbstractClientPlayer.java:59-62;
+     * EntityRenderDispatcher.java:98-106).
+     */
+    private static void applySlimArmOverrideIfPresent(
+            final ClientGameTestContext context, final String targetName) {
+        context.runOnClient(
+                client -> {
+                    if (client.getConnection() == null) {
+                        return;
+                    }
+                    for (PlayerInfo info : client.getConnection().getOnlinePlayers()) {
+                        if (!targetName.equalsIgnoreCase(info.getProfile().name())) {
+                            continue;
+                        }
+                        info.getSkin();
+                        try {
+                            final Field lookupField = PlayerInfo.class.getDeclaredField("skinLookup");
+                            lookupField.setAccessible(true);
+                            @SuppressWarnings("unchecked")
+                            final Supplier<PlayerSkin> original =
+                                    (Supplier<PlayerSkin>) lookupField.get(info);
+                            final Supplier<PlayerSkin> slimSupplier =
+                                    () -> {
+                                        final PlayerSkin base = original.get();
+                                        return new PlayerSkin(
+                                                base.body(),
+                                                base.cape(),
+                                                base.elytra(),
+                                                PlayerModelType.SLIM,
+                                                base.secure());
+                                    };
+                            lookupField.set(info, slimSupplier);
+                        } catch (ReflectiveOperationException e) {
+                            throw new IllegalStateException(
+                                    "Failed to apply SLIM arm model override for " + targetName, e);
+                        }
+                        require(
+                                info.getSkin().model() == PlayerModelType.SLIM,
+                                "Expected SLIM model for " + targetName);
+                    }
+                });
+    }
+
     private static void configureNormalWorld(final WorldCreationUiState uiState) {
         final Holder<WorldPreset> normalPreset =
                 uiState.getSettings()
@@ -679,6 +736,12 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         properties.setProperty("view-distance", Integer.toString(GALLERY_VIEW_DISTANCE));
         properties.setProperty(
                 "simulation-distance", Integer.toString(GALLERY_SIMULATION_DISTANCE));
+        // Scale EntityType.Builder's default clientTrackingRange=5 chunks (EntityType.java:478)
+        // via server.properties (DedicatedServer.java:383) so carpets staggered ~100 blocks ahead
+        // stay tracked and rendered.
+        properties.setProperty(
+                "entity-broadcast-range-percentage",
+                Integer.toString(GALLERY_ENTITY_BROADCAST_PERCENT));
         properties.setProperty("spawn-protection", "0");
         properties.setProperty("difficulty", "easy");
         properties.setProperty("spawn-monsters", "false");
@@ -980,11 +1043,11 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 1),
                                 ModEntities.legendary(),
                                 heroAnchor
-                                        .add(forward.scale(24.0D))
-                                        .add(right.scale(-9.5D))
-                                        .add(0.0D, 3.2D, 0.0D),
-                                wrapDegrees(overlook.yaw() + 8.0F),
-                                -3.0F,
+                                        .add(forward.scale(90.0D))
+                                        .add(right.scale(-15.0D))
+                                        .add(0.0D, 6.5D, 0.0D),
+                                wrapDegrees(overlook.yaw() + 4.0F),
+                                -2.5F,
                                 INPUT_FORWARD_CLIMB,
                                 EnumArmorKit.FULL_DIAMOND,
                                 EnumWeaponKit.DIAMOND_SWORD_SHIELD),
@@ -992,10 +1055,10 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 2),
                                 ModEntities.legendary(),
                                 heroAnchor
-                                        .add(forward.scale(21.0D))
-                                        .add(right.scale(10.5D))
-                                        .add(0.0D, 2.4D, 0.0D),
-                                wrapDegrees(overlook.yaw() - 9.0F),
+                                        .add(forward.scale(100.0D))
+                                        .add(right.scale(14.0D))
+                                        .add(0.0D, 8.5D, 0.0D),
+                                wrapDegrees(overlook.yaw() - 5.0F),
                                 -2.0F,
                                 INPUT_FORWARD,
                                 EnumArmorKit.MOSTLY_DIAMOND,
@@ -1004,10 +1067,10 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 3),
                                 ModEntities.advanced(),
                                 heroAnchor
-                                        .add(forward.scale(13.0D))
-                                        .add(right.scale(-12.0D))
-                                        .add(0.0D, 0.8D, 0.0D),
-                                wrapDegrees(overlook.yaw() + 6.0F),
+                                        .add(forward.scale(44.0D))
+                                        .add(right.scale(-17.0D))
+                                        .add(0.0D, 2.2D, 0.0D),
+                                wrapDegrees(overlook.yaw() + 5.0F),
                                 0.0F,
                                 INPUT_FORWARD_RIGHT,
                                 EnumArmorKit.HALF_IRON_HALF_DIAMOND,
@@ -1016,11 +1079,11 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 4),
                                 ModEntities.advanced(),
                                 heroAnchor
-                                        .add(forward.scale(11.5D))
-                                        .add(right.scale(13.5D))
-                                        .add(0.0D, -0.6D, 0.0D),
-                                wrapDegrees(overlook.yaw() - 7.0F),
-                                1.0F,
+                                        .add(forward.scale(54.0D))
+                                        .add(right.scale(18.5D))
+                                        .add(0.0D, 1.0D, 0.0D),
+                                wrapDegrees(overlook.yaw() - 6.0F),
+                                0.5F,
                                 INPUT_FORWARD_LEFT,
                                 EnumArmorKit.IRON_PLUS_DIAMOND_CHEST,
                                 EnumWeaponKit.BOW_IDLE_OPEN),
@@ -1028,11 +1091,11 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 5),
                                 ModEntities.basic(),
                                 heroAnchor
-                                        .add(forward.scale(6.0D))
-                                        .add(right.scale(8.5D))
-                                        .add(0.0D, -2.4D, 0.0D),
-                                wrapDegrees(overlook.yaw() - 4.0F),
-                                3.0F,
+                                        .add(forward.scale(12.0D))
+                                        .add(right.scale(9.5D))
+                                        .add(0.0D, -1.8D, 0.0D),
+                                wrapDegrees(overlook.yaw() - 3.0F),
+                                2.0F,
                                 INPUT_FORWARD,
                                 EnumArmorKit.FULL_IRON,
                                 EnumWeaponKit.IRON_SWORD_OPEN));
@@ -1048,7 +1111,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     viewer.stopRiding();
                     equipViewerMultiFlight(viewer);
 
-                    final CarpetTier viewerTier = tierOf(level, ModEntities.advanced());
+                    final CarpetTier viewerTier = tierOf(level, ModEntities.basic());
                     final Vec3 viewerTravel =
                             simulateDisplacement(
                                     viewerTier,
@@ -1059,11 +1122,11 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     final Vec3 viewerStart = heroAnchor.subtract(viewerTravel);
                     viewerStartHolder[0] = viewerStart;
                     final MagicCarpetEntity viewerCarpet =
-                            spawnCarpet(level, ModEntities.advanced(), viewerStart, overlook.yaw());
+                            spawnCarpet(level, ModEntities.basic(), viewerStart, overlook.yaw());
                     teleportPlayer(viewer, viewerStart, overlook.yaw(), MULTI_RIDER_PITCH);
                     require(
                             viewer.startRiding(viewerCarpet),
-                            "Viewer must mount Advanced Magic Carpet");
+                            "Viewer must mount Basic Magic Carpet");
 
                     stageBotsAtStart(level, plans, MULTI_FLIGHT_TICKS);
                 });
@@ -1110,35 +1173,35 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
             final ScenicOverlook overlook,
             final Path outputDir) {
         final Vec3 forward = horizontalForward(overlook.yaw());
-        final Vec3 right = horizontalRight(overlook.yaw());
         final Vec3 formationCenter =
                 overlook.standPos()
                         .add(forward.scale(26.0D))
-                        .add(0.0D, MULTI_ALTITUDE_ABOVE_GROUND, 0.0D);
+                        .add(0.0D, MULTI_ALTITUDE_ABOVE_GROUND + 12.0D, 0.0D);
+
+        final float squadYaw = wrapDegrees(overlook.yaw() - 12.0F);
+        final Vec3 squadForward = horizontalForward(squadYaw);
+        final Vec3 squadRight = horizontalRight(squadYaw);
 
         final Vec3 spectatorPos =
                 formationCenter
-                        .add(forward.scale(-MULTI_SPECTATOR_BACK))
-                        .add(right.scale(MULTI_SPECTATOR_RIGHT))
+                        .add(squadForward.scale(-MULTI_SPECTATOR_BACK))
+                        .add(squadRight.scale(MULTI_SPECTATOR_RIGHT))
                         .add(0.0D, MULTI_SPECTATOR_HEIGHT, 0.0D);
-        final Vec3 lookTarget = formationCenter.add(forward.scale(2.0D)).add(0.0D, -0.5D, 0.0D);
+        final Vec3 lookTarget = formationCenter.add(0.0D, 0.0D, 0.0D);
         final float spectatorYaw = yawTowards(spectatorPos, lookTarget);
         final float spectatorPitch = pitchTowards(spectatorPos, lookTarget);
 
-        final float squadYaw = wrapDegrees(overlook.yaw() - 15.0F);
-        final Vec3 squadForward = horizontalForward(squadYaw);
-        final Vec3 squadRight = horizontalRight(squadYaw);
         final List<RiderPlan> plans =
                 List.of(
                         new RiderPlan(
                                 botAt(bots, 6),
                                 ModEntities.legendary(),
                                 formationCenter
-                                        .add(squadForward.scale(14.5D))
-                                        .add(squadRight.scale(-5.5D))
-                                        .add(0.0D, 3.4D, 0.0D),
-                                wrapDegrees(squadYaw - 6.0F),
-                                -4.0F,
+                                        .add(squadForward.scale(48.0D))
+                                        .add(squadRight.scale(-12.0D))
+                                        .add(0.0D, 6.8D, 0.0D),
+                                wrapDegrees(squadYaw - 4.0F),
+                                -3.0F,
                                 INPUT_FORWARD_CLIMB,
                                 EnumArmorKit.FULL_DIAMOND,
                                 EnumWeaponKit.DIAMOND_SWORD_SHIELD),
@@ -1146,10 +1209,10 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 7),
                                 ModEntities.legendary(),
                                 formationCenter
-                                        .add(squadForward.scale(11.0D))
-                                        .add(squadRight.scale(6.5D))
-                                        .add(0.0D, 2.4D, 0.0D),
-                                wrapDegrees(squadYaw - 8.0F),
+                                        .add(squadForward.scale(56.0D))
+                                        .add(squadRight.scale(12.0D))
+                                        .add(0.0D, 5.5D, 0.0D),
+                                wrapDegrees(squadYaw - 5.0F),
                                 -2.0F,
                                 INPUT_FORWARD,
                                 EnumArmorKit.MOSTLY_DIAMOND,
@@ -1158,9 +1221,9 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 8),
                                 ModEntities.advanced(),
                                 formationCenter
-                                        .add(squadForward.scale(1.5D))
-                                        .add(squadRight.scale(-9.5D))
-                                        .add(0.0D, 0.8D, 0.0D),
+                                        .add(squadForward.scale(2.0D))
+                                        .add(squadRight.scale(-14.0D))
+                                        .add(0.0D, 1.2D, 0.0D),
                                 squadYaw,
                                 0.0F,
                                 INPUT_FORWARD_LEFT,
@@ -1170,10 +1233,10 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 9),
                                 ModEntities.advanced(),
                                 formationCenter
-                                        .add(squadForward.scale(-1.5D))
-                                        .add(squadRight.scale(4.5D))
-                                        .add(0.0D, 0.2D, 0.0D),
-                                wrapDegrees(squadYaw + 4.0F),
+                                        .add(squadForward.scale(12.0D))
+                                        .add(squadRight.scale(12.0D))
+                                        .add(0.0D, 0.4D, 0.0D),
+                                wrapDegrees(squadYaw + 3.0F),
                                 0.0F,
                                 INPUT_FORWARD,
                                 EnumArmorKit.IRON_PLUS_DIAMOND_CHEST,
@@ -1182,10 +1245,10 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 10),
                                 ModEntities.basic(),
                                 formationCenter
-                                        .add(squadForward.scale(-10.5D))
-                                        .add(squadRight.scale(-4.5D))
-                                        .add(0.0D, -2.0D, 0.0D),
-                                wrapDegrees(squadYaw + 7.0F),
+                                        .add(squadForward.scale(-46.0D))
+                                        .add(squadRight.scale(-5.0D))
+                                        .add(0.0D, -1.5D, 0.0D),
+                                wrapDegrees(squadYaw + 4.0F),
                                 2.0F,
                                 INPUT_FORWARD_RIGHT,
                                 EnumArmorKit.FULL_IRON,
@@ -1194,11 +1257,11 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 11),
                                 ModEntities.basic(),
                                 formationCenter
-                                        .add(squadForward.scale(-9.0D))
-                                        .add(squadRight.scale(5.0D))
-                                        .add(0.0D, -1.4D, 0.0D),
-                                wrapDegrees(squadYaw + 3.0F),
-                                3.0F,
+                                        .add(squadForward.scale(-38.0D))
+                                        .add(squadRight.scale(10.0D))
+                                        .add(0.0D, -0.5D, 0.0D),
+                                wrapDegrees(squadYaw + 2.0F),
+                                2.5F,
                                 INPUT_FORWARD_LEFT,
                                 EnumArmorKit.FULL_IRON,
                                 EnumWeaponKit.IRON_SWORD_OPEN));
