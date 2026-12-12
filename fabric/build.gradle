@@ -107,9 +107,8 @@ def prepareGalleryRun = tasks.register('prepareGalleryRun') {
 				ClientGameTestOptions.DEFAULT_CAPTURE_FPS
 		))
 		options.put("renderClouds", "\"true\"")
-		options.put("entityDistanceScaling", "3.0")
 		options.put("biomeBlendRadius", "2")
-		options.put("entityDistanceScaling", "1.0")
+		options.put("entityDistanceScaling", "3.0")
 		options.put("mipmapLevels", "4")
 		def contents = options.collect { k, v -> "${k}:${v}" }.join("\n") + "\n"
 		java.nio.file.Files.writeString(runPath.resolve('options.txt'), contents)

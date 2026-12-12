@@ -685,9 +685,12 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         if (!targetName.equalsIgnoreCase(info.getProfile().name())) {
                             continue;
                         }
+                        // Force lazy skinLookup initialization before wrapping
+                        // (PlayerInfo.java:83-88).
                         info.getSkin();
                         try {
-                            final Field lookupField = PlayerInfo.class.getDeclaredField("skinLookup");
+                            final Field lookupField =
+                                    PlayerInfo.class.getDeclaredField("skinLookup");
                             lookupField.setAccessible(true);
                             @SuppressWarnings("unchecked")
                             final Supplier<PlayerSkin> original =
@@ -737,8 +740,9 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         properties.setProperty(
                 "simulation-distance", Integer.toString(GALLERY_SIMULATION_DISTANCE));
         // Scale EntityType.Builder's default clientTrackingRange=5 chunks (EntityType.java:478)
-        // via server.properties (DedicatedServer.java:383) so carpets staggered ~100 blocks ahead
-        // stay tracked and rendered.
+        // via server.properties (DedicatedServerProperties.java:116-118;
+        // DedicatedServer.java:733-734; ChunkMap.java:1408-1423) so carpets staggered ~100 blocks
+        // ahead stay tracked and rendered.
         properties.setProperty(
                 "entity-broadcast-range-percentage",
                 Integer.toString(GALLERY_ENTITY_BROADCAST_PERCENT));
@@ -1187,7 +1191,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         .add(squadForward.scale(-MULTI_SPECTATOR_BACK))
                         .add(squadRight.scale(MULTI_SPECTATOR_RIGHT))
                         .add(0.0D, MULTI_SPECTATOR_HEIGHT, 0.0D);
-        final Vec3 lookTarget = formationCenter.add(0.0D, 0.0D, 0.0D);
+        final Vec3 lookTarget = formationCenter;
         final float spectatorYaw = yawTowards(spectatorPos, lookTarget);
         final float spectatorPitch = pitchTowards(spectatorPos, lookTarget);
 
@@ -2034,7 +2038,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                 .setItem(INV_SLOT_ARROWS, new ItemStack(Items.ARROW, MULTI_ARROWS_COUNT));
         viewer.getInventory().setItem(INV_SLOT_EXTRA_TOOL_A, new ItemStack(Items.DIAMOND_AXE));
         viewer.getInventory().setItem(INV_SLOT_EXTRA_TOOL_B, new ItemStack(Items.BOW));
-        viewer.getInventory().setItem(INV_SLOT_CARPET, new ItemStack(ModItems.advanced()));
+        viewer.getInventory().setItem(INV_SLOT_CARPET, new ItemStack(ModItems.basic()));
         viewer.getInventory().setSelectedSlot(SLOT_SWORD);
         applyArmorKit(viewer, EnumArmorKit.HALF_IRON_HALF_DIAMOND);
         viewer.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
@@ -2067,7 +2071,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                 .setItem(INV_SLOT_ARROWS, new ItemStack(Items.ARROW, COMBAT_ARROWS_COUNT));
         viewer.getInventory().setItem(INV_SLOT_EXTRA_TOOL_A, new ItemStack(Items.DIAMOND_SHOVEL));
         viewer.getInventory().setItem(INV_SLOT_EXTRA_TOOL_B, new ItemStack(Items.DIAMOND_PICKAXE));
-        viewer.getInventory().setItem(INV_SLOT_CARPET, new ItemStack(ModItems.advanced()));
+        viewer.getInventory().setItem(INV_SLOT_CARPET, new ItemStack(ModItems.basic()));
         viewer.getInventory().setSelectedSlot(SLOT_SHOVEL_OR_BOW);
         applyArmorKit(viewer, EnumArmorKit.FULL_DIAMOND);
         viewer.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
