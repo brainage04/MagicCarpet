@@ -1,0 +1,12 @@
+{
+	"schemaVersion": 1,
+	"id": "magic_carpet-gallery",
+	"version": "1.0.0",
+	"name": "MagicCarpet Natural Gallery Capture",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"io.github.brainage04.magic_carpet.MagicCarpetNaturalGallery"
+		]
+	}
+}
