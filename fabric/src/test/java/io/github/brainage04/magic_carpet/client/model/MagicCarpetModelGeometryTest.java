@@ -1,0 +1,428 @@
+package io.github.brainage04.magic_carpet.client.model;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.brainage04.magic_carpet.client.renderer.state.MagicCarpetEntityRenderState;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import javax.imageio.ImageIO;
+import org.joml.Vector3f;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Guards against the two carpet rendering defects: coplanar overlapping faces (which Z-fight
+ * because {@code RenderPipelines.ENTITY_CUTOUT} disables back-face culling at
+ * RenderPipelines.java:507 in 26.3) and cracks or interior walls at the segment joints when the
+ * carpet ripples.
+ */
+class MagicCarpetModelGeometryTest {
+    private static final int SHAPE_COUNT = 4;
+    private static final int SEGMENTS = 8;
+    private static final float SEGMENT_LENGTH = 4.0F;
+    private static final float FRONT_Z = -16.0F;
+    private static final float BLOCK_SCALE = 16.0F;
+    private static final float CUT_HALF_WIDTH = 8.0F / BLOCK_SCALE;
+    private static final float BODY_HALF_WIDTH = 12.0F / BLOCK_SCALE;
+    private static final float MAX_RING_STEP = 24.0F / BLOCK_SCALE;
+    private static final float EPSILON = 1.0E-4F;
+    private static final float END_NORMAL_THRESHOLD = 0.5F;
+    private static final float TEST_AGE_TICKS = 20.0F;
+    private static final float TEST_SPEED = 1.0F;
+    private static final int QUAD_VERTICES = 4;
+    private static final float KEY_PRECISION = 1.0E4F;
+    private static final int ALPHA_SHIFT = 24;
+    private static final int ALPHA_MASK = 0xFF;
+
+    @Test
+    void noCoplanarOverlappingFacesInAnyShape() {
+        for (int shape = 0; shape < SHAPE_COUNT; shape++) {
+            final List<Quad> quads = renderAllQuads(shape, 0.0F, 0.0F);
+            final List<String> overlaps = new ArrayList<>();
+            for (int a = 0; a < quads.size(); a++) {
+                for (int b = a + 1; b < quads.size(); b++) {
+                    if (overlaps(quads.get(a), quads.get(b))) {
+                        overlaps.add(quads.get(a).name() + " and " + quads.get(b).name());
+                    }
+                }
+            }
+            assertTrue(
+                    overlaps.isEmpty(),
+                    "Shape "
+                            + shape
+                            + " draws "
+                            + overlaps.size()
+                            + " coplanar face pairs: "
+                            + overlaps);
+        }
+    }
+
+    @Test
+    void bodySurfaceMeetsCleanlyAtEveryInteriorJoint() {
+        for (int shape = 0; shape < SHAPE_COUNT; shape++) {
+            final boolean curls = (shape & 2) != 0;
+            final List<Quad> quads = renderAllQuads(shape, TEST_AGE_TICKS, TEST_SPEED);
+            assertFalse(quads.isEmpty(), "Shape " + shape + " draws no geometry");
+
+            for (int joint = 1; joint < SEGMENTS; joint++) {
+                final float z = (FRONT_Z + SEGMENT_LENGTH * joint) / BLOCK_SCALE;
+                final Set<String> before = ringAt(quads, z, true);
+                final Set<String> after = ringAt(quads, z, false);
+                assertTrue(
+                        before.size() >= QUAD_VERTICES,
+                        "Shape " + shape + " joint " + joint + " has no ring before it: " + before);
+                assertEquals(
+                        before,
+                        after,
+                        "Shape "
+                                + shape
+                                + " joint "
+                                + joint
+                                + " leaves a seam: before="
+                                + before
+                                + " after="
+                                + after);
+                assertTrue(
+                        isClosedRing(before),
+                        "Shape " + shape + " joint " + joint + " ring is open: " + before);
+
+                final List<Quad> endFaces = endFacesAt(quads, z);
+                if (curls && joint == 1) {
+                    assertFalse(
+                            endFaces.isEmpty(),
+                            "Shape " + shape + " draws no step where cut corners end");
+                    for (Quad face : endFaces) {
+                        assertTrue(
+                                face.isOutsideCutSlab(),
+                                "Shape "
+                                        + shape
+                                        + " draws an internal end face at joint 1: "
+                                        + face.name());
+                    }
+                } else {
+                    assertTrue(
+                            endFaces.isEmpty(),
+                            "Shape "
+                                    + shape
+                                    + " draws internal end faces at joint "
+                                    + joint
+                                    + ": "
+                                    + endFaces.stream().map(Quad::name).toList());
+                }
+            }
+        }
+    }
+
+    @Test
+    void backEndSideBordersAreClosedForAllShapes() {
+        final float backZ = (FRONT_Z + SEGMENTS * SEGMENT_LENGTH) / BLOCK_SCALE;
+        for (int shape = 0; shape < SHAPE_COUNT; shape++) {
+            final List<Quad> quads = renderAllQuads(shape, 0.0F, 0.0F);
+            final List<Quad> backCaps = endFacesAt(quads, backZ);
+            boolean hasLeftBorderCap = false;
+            boolean hasRightBorderCap = false;
+            for (Quad cap : backCaps) {
+                float minX = Float.MAX_VALUE;
+                float maxX = -Float.MAX_VALUE;
+                for (Vector3f point : cap.points()) {
+                    minX = Math.min(minX, point.x());
+                    maxX = Math.max(maxX, point.x());
+                }
+                if (minX <= -BODY_HALF_WIDTH + EPSILON && maxX <= -CUT_HALF_WIDTH) {
+                    hasLeftBorderCap = true;
+                }
+                if (maxX >= BODY_HALF_WIDTH - EPSILON && minX >= CUT_HALF_WIDTH) {
+                    hasRightBorderCap = true;
+                }
+            }
+            assertTrue(
+                    hasLeftBorderCap && hasRightBorderCap,
+                    "Shape " + shape + " leaves back side borders open");
+        }
+    }
+
+    @Test
+    void legendaryCurlAndBodySampleOpaqueTexels() throws IOException {
+        final BufferedImage texture = loadTexture("legendary_magic_carpet.png");
+        final List<Quad> quads = renderAllQuads(3, 0.0F, 0.0F);
+        assertFalse(quads.isEmpty());
+        for (Quad quad : quads) {
+            float minU = Float.MAX_VALUE;
+            float maxU = -Float.MAX_VALUE;
+            float minV = Float.MAX_VALUE;
+            float maxV = -Float.MAX_VALUE;
+            for (int i = 0; i < QUAD_VERTICES; i++) {
+                minU = Math.min(minU, quad.u()[i]);
+                maxU = Math.max(maxU, quad.u()[i]);
+                minV = Math.min(minV, quad.v()[i]);
+                maxV = Math.max(maxV, quad.v()[i]);
+            }
+            final int x0 = Math.max(0, (int) Math.floor(minU * texture.getWidth()));
+            final int x1 = Math.min(texture.getWidth(), (int) Math.ceil(maxU * texture.getWidth()));
+            final int y0 = Math.max(0, (int) Math.floor(minV * texture.getHeight()));
+            final int y1 =
+                    Math.min(texture.getHeight(), (int) Math.ceil(maxV * texture.getHeight()));
+            assertTrue(x1 > x0 && y1 > y0, "Degenerate UV rect on " + quad.name());
+            for (int y = y0; y < y1; y++) {
+                for (int x = x0; x < x1; x++) {
+                    final int alpha = (texture.getRGB(x, y) >>> ALPHA_SHIFT) & ALPHA_MASK;
+                    assertTrue(
+                            alpha > 0,
+                            quad.name()
+                                    + " samples transparent texel ("
+                                    + x
+                                    + ","
+                                    + y
+                                    + ") in legendary_magic_carpet.png");
+                }
+            }
+        }
+    }
+
+    private static BufferedImage loadTexture(final String name) throws IOException {
+        final String path = "/assets/magic_carpet/textures/entity/" + name;
+        try (InputStream stream = MagicCarpetModelGeometryTest.class.getResourceAsStream(path)) {
+            assertTrue(stream != null, "Missing texture resource " + path);
+            return ImageIO.read(stream);
+        }
+    }
+
+    private static List<Quad> renderAllQuads(
+            final int shape, final float ageInTicks, final float speed) {
+        final MagicCarpetEntityModel model =
+                new MagicCarpetEntityModel(
+                        MagicCarpetEntityModel.createBodyLayer((shape & 1) != 0, (shape & 2) != 0)
+                                .bakeRoot());
+        final MagicCarpetEntityRenderState state = new MagicCarpetEntityRenderState();
+        state.ageInTicks = ageInTicks;
+        state.speed = speed;
+        model.setupAnim(state);
+
+        final Recorder recorder = new Recorder();
+        model.renderToBuffer(new PoseStack(), recorder, 0, 0, -1);
+        return recorder.quads;
+    }
+
+    private static Set<String> ringAt(
+            final List<Quad> quads, final float z, final boolean beforeJoint) {
+        final Set<String> ring = new LinkedHashSet<>();
+        for (Quad quad : quads) {
+            if (Math.abs(quad.normal().z()) >= END_NORMAL_THRESHOLD) {
+                continue;
+            }
+            boolean touchesJoint = false;
+            boolean onRequestedSide = false;
+            for (Vector3f point : quad.points()) {
+                if (Math.abs(point.z() - z) <= EPSILON) {
+                    touchesJoint = true;
+                } else if (beforeJoint ? point.z() < z - EPSILON : point.z() > z + EPSILON) {
+                    onRequestedSide = true;
+                }
+            }
+            if (!touchesJoint || !onRequestedSide) {
+                continue;
+            }
+            for (Vector3f point : quad.points()) {
+                if (Math.abs(point.z() - z) <= EPSILON) {
+                    ring.add(vertexKey(point));
+                }
+            }
+        }
+        return ring;
+    }
+
+    private static List<Quad> endFacesAt(final List<Quad> quads, final float z) {
+        final List<Quad> faces = new ArrayList<>();
+        for (Quad quad : quads) {
+            if (Math.abs(quad.normal().z()) < END_NORMAL_THRESHOLD) {
+                continue;
+            }
+            boolean onPlane = true;
+            for (Vector3f point : quad.points()) {
+                onPlane &= Math.abs(point.z() - z) <= EPSILON;
+            }
+            if (onPlane) {
+                faces.add(quad);
+            }
+        }
+        return faces;
+    }
+
+    private static boolean isClosedRing(final Set<String> ring) {
+        final List<double[]> points = new ArrayList<>();
+        double sumY = 0.0D;
+        for (String key : ring) {
+            final String[] parts = key.split(",");
+            final double x = Double.parseDouble(parts[0]) / KEY_PRECISION;
+            final double y = Double.parseDouble(parts[1]) / KEY_PRECISION;
+            points.add(new double[] {x, y});
+            sumY += y;
+        }
+        final double centerY = sumY / points.size();
+        points.sort(Comparator.comparingDouble(point -> Math.atan2(point[1] - centerY, point[0])));
+        for (int i = 0; i < points.size(); i++) {
+            final double[] from = points.get(i);
+            final double[] to = points.get((i + 1) % points.size());
+            if (Math.hypot(to[0] - from[0], to[1] - from[1]) > MAX_RING_STEP + EPSILON) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean overlaps(final Quad first, final Quad second) {
+        if (Math.abs(first.normal().dot(second.normal())) < 1.0F - EPSILON) {
+            return false;
+        }
+        for (Vector3f point : second.points()) {
+            if (Math.abs(new Vector3f(point).sub(first.points()[0]).dot(first.normal()))
+                    > EPSILON) {
+                return false;
+            }
+        }
+        return projectedArea(first, second) > EPSILON;
+    }
+
+    private static float projectedArea(final Quad first, final Quad second) {
+        final Vector3f along =
+                new Vector3f(first.points()[1]).sub(first.points()[0]).normalize();
+        final Vector3f across = new Vector3f(first.normal()).cross(along).normalize();
+        List<Vector3f> clipped = new ArrayList<>(List.of(first.points()));
+        for (int edge = 0; edge < second.points().length; edge++) {
+            final Vector3f from = second.points()[edge];
+            final Vector3f to = second.points()[(edge + 1) % second.points().length];
+            final Vector3f inward =
+                    new Vector3f(second.normal()).cross(new Vector3f(to).sub(from));
+            clipped = clip(clipped, from, inward);
+            if (clipped.isEmpty()) {
+                return 0.0F;
+            }
+        }
+        float area = 0.0F;
+        for (int i = 0; i < clipped.size(); i++) {
+            final Vector3f a = clipped.get(i);
+            final Vector3f b = clipped.get((i + 1) % clipped.size());
+            area += a.dot(along) * b.dot(across) - b.dot(along) * a.dot(across);
+        }
+        return Math.abs(area) / 2.0F;
+    }
+
+    private static List<Vector3f> clip(
+            final List<Vector3f> polygon, final Vector3f point, final Vector3f inward) {
+        final List<Vector3f> kept = new ArrayList<>();
+        for (int i = 0; i < polygon.size(); i++) {
+            final Vector3f from = polygon.get(i);
+            final Vector3f to = polygon.get((i + 1) % polygon.size());
+            final float fromSide = new Vector3f(from).sub(point).dot(inward);
+            final float toSide = new Vector3f(to).sub(point).dot(inward);
+            if (fromSide >= -EPSILON) {
+                kept.add(from);
+            }
+            if ((fromSide > EPSILON && toSide < -EPSILON)
+                    || (fromSide < -EPSILON && toSide > EPSILON)) {
+                final float along = fromSide / (fromSide - toSide);
+                kept.add(new Vector3f(from).lerp(to, along));
+            }
+        }
+        return kept;
+    }
+
+    private static String vertexKey(final Vector3f point) {
+        return Math.round(point.x() * KEY_PRECISION)
+                + ","
+                + Math.round(point.y() * KEY_PRECISION)
+                + ","
+                + Math.round(point.z() * KEY_PRECISION);
+    }
+
+    private record Quad(String name, Vector3f[] points, Vector3f normal, float[] u, float[] v) {
+        private boolean isOutsideCutSlab() {
+            float minX = Float.MAX_VALUE;
+            float maxX = -Float.MAX_VALUE;
+            for (Vector3f point : this.points) {
+                minX = Math.min(minX, point.x());
+                maxX = Math.max(maxX, point.x());
+            }
+            return maxX <= -CUT_HALF_WIDTH + EPSILON || minX >= CUT_HALF_WIDTH - EPSILON;
+        }
+    }
+
+    private static final class Recorder implements VertexConsumer {
+        private final List<Quad> quads = new ArrayList<>();
+        private final Vector3f[] points = new Vector3f[QUAD_VERTICES];
+        private final float[] u = new float[QUAD_VERTICES];
+        private final float[] v = new float[QUAD_VERTICES];
+        private final Vector3f normal = new Vector3f();
+        private int vertexIndex;
+
+        @Override
+        public VertexConsumer addVertex(final float x, final float y, final float z) {
+            this.points[this.vertexIndex] = new Vector3f(x, y, z);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(
+                final int red, final int green, final int blue, final int alpha) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(final int color) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv(final float uCoord, final float vCoord) {
+            this.u[this.vertexIndex] = uCoord;
+            this.v[this.vertexIndex] = vCoord;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv1(final int uCoord, final int vCoord) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv2(final int uCoord, final int vCoord) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv3(final float uCoord, final float vCoord) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setNormal(final float x, final float y, final float z) {
+            this.normal.set(x, y, z);
+            this.vertexIndex++;
+            if (this.vertexIndex == QUAD_VERTICES) {
+                this.quads.add(
+                        new Quad(
+                                "quad#" + this.quads.size(),
+                                this.points.clone(),
+                                new Vector3f(this.normal).normalize(),
+                                this.u.clone(),
+                                this.v.clone()));
+                this.vertexIndex = 0;
+            }
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setLineWidth(final float width) {
+            return this;
+        }
+    }
+}
