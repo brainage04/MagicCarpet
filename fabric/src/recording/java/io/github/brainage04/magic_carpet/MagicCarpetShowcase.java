@@ -239,7 +239,9 @@ public final class MagicCarpetShowcase {
         ClientGameTestStages.allowSettingForTake(
                 context, "fov", "Keep the same framing while mounting and flying each tier");
         ClientGameTestStages.allowSettingForTake(
-                context, "cameraType", "Show the crosshair for mounting and the rider during flight");
+                context,
+                "cameraType",
+                "Show the crosshair for mounting and the rider during flight");
         context.runOnClient(
                 client -> {
                     client.options.renderDistance().set(RENDER_DISTANCE);
