@@ -232,6 +232,14 @@ public final class MagicCarpetShowcase {
     /** Films the stages, in order. */
     public static void film(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
+        ClientGameTestStages.allowSettingForTake(
+                context, "renderDistance", "Keep the runway and flight destinations loaded");
+        ClientGameTestStages.allowSettingForTake(
+                context, "particles", "Show the particles emitted by each carpet tier");
+        ClientGameTestStages.allowSettingForTake(
+                context, "fov", "Keep the same framing while mounting and flying each tier");
+        ClientGameTestStages.allowSettingForTake(
+                context, "cameraType", "Show the crosshair for mounting and the rider during flight");
         context.runOnClient(
                 client -> {
                     client.options.renderDistance().set(RENDER_DISTANCE);
