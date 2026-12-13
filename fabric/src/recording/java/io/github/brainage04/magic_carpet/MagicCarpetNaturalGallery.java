@@ -204,6 +204,13 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final double COMBAT_SPECTATOR_HEIGHT = 8.5D;
     private static final double ARROW_LAUNCH_SPEED = 1.65D;
     private static final double EYE_HEIGHT_OFFSET = 1.55D;
+    // Riders sit 25% closer together than the first gallery, so the farthest pair stays readable at
+    // 1920x1080.
+    private static final double GROUP_TIGHTNESS = 0.75D;
+    private static final double MULTI_RIDER_MAX_SPAN = 20.0D;
+    private static final double MULTI_SPECTATOR_MAX_SPAN = 19.5D;
+    private static final double COMBAT_RIDER_MAX_SPAN = 33.5D;
+    private static final double COMBAT_SPECTATOR_MAX_SPAN = 26.0D;
 
     private static final int SLOT_SWORD = 0;
     private static final int SLOT_AXE_OR_ROD = 1;
@@ -980,8 +987,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 1),
                                 ModEntities.legendary(),
                                 heroAnchor
-                                        .add(forward.scale(24.0D))
-                                        .add(right.scale(-9.5D))
+                                        .add(forward.scale(tight(24.0D)))
+                                        .add(right.scale(tight(-9.5D)))
                                         .add(0.0D, 3.2D, 0.0D),
                                 wrapDegrees(overlook.yaw() + 8.0F),
                                 -3.0F,
@@ -992,8 +999,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 2),
                                 ModEntities.legendary(),
                                 heroAnchor
-                                        .add(forward.scale(21.0D))
-                                        .add(right.scale(10.5D))
+                                        .add(forward.scale(tight(21.0D)))
+                                        .add(right.scale(tight(10.5D)))
                                         .add(0.0D, 2.4D, 0.0D),
                                 wrapDegrees(overlook.yaw() - 9.0F),
                                 -2.0F,
@@ -1004,8 +1011,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 3),
                                 ModEntities.advanced(),
                                 heroAnchor
-                                        .add(forward.scale(13.0D))
-                                        .add(right.scale(-12.0D))
+                                        .add(forward.scale(tight(13.0D)))
+                                        .add(right.scale(tight(-12.0D)))
                                         .add(0.0D, 0.8D, 0.0D),
                                 wrapDegrees(overlook.yaw() + 6.0F),
                                 0.0F,
@@ -1016,8 +1023,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 4),
                                 ModEntities.advanced(),
                                 heroAnchor
-                                        .add(forward.scale(11.5D))
-                                        .add(right.scale(13.5D))
+                                        .add(forward.scale(tight(11.5D)))
+                                        .add(right.scale(tight(13.5D)))
                                         .add(0.0D, -0.6D, 0.0D),
                                 wrapDegrees(overlook.yaw() - 7.0F),
                                 1.0F,
@@ -1028,14 +1035,15 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 5),
                                 ModEntities.basic(),
                                 heroAnchor
-                                        .add(forward.scale(6.0D))
-                                        .add(right.scale(8.5D))
+                                        .add(forward.scale(tight(6.0D)))
+                                        .add(right.scale(tight(8.5D)))
                                         .add(0.0D, -2.4D, 0.0D),
                                 wrapDegrees(overlook.yaw() - 4.0F),
                                 3.0F,
                                 INPUT_FORWARD,
                                 EnumArmorKit.FULL_IRON,
                                 EnumWeaponKit.IRON_SWORD_OPEN));
+        requireGrouped("multiplayer rider", plans, MULTI_RIDER_MAX_SPAN);
 
         final Vec3[] viewerStartHolder = new Vec3[1];
         server.runOnServer(
@@ -1134,8 +1142,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 6),
                                 ModEntities.legendary(),
                                 formationCenter
-                                        .add(squadForward.scale(14.5D))
-                                        .add(squadRight.scale(-5.5D))
+                                        .add(squadForward.scale(tight(14.5D)))
+                                        .add(squadRight.scale(tight(-5.5D)))
                                         .add(0.0D, 3.4D, 0.0D),
                                 wrapDegrees(squadYaw - 6.0F),
                                 -4.0F,
@@ -1146,8 +1154,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 7),
                                 ModEntities.legendary(),
                                 formationCenter
-                                        .add(squadForward.scale(11.0D))
-                                        .add(squadRight.scale(6.5D))
+                                        .add(squadForward.scale(tight(11.0D)))
+                                        .add(squadRight.scale(tight(6.5D)))
                                         .add(0.0D, 2.4D, 0.0D),
                                 wrapDegrees(squadYaw - 8.0F),
                                 -2.0F,
@@ -1158,8 +1166,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 8),
                                 ModEntities.advanced(),
                                 formationCenter
-                                        .add(squadForward.scale(1.5D))
-                                        .add(squadRight.scale(-9.5D))
+                                        .add(squadForward.scale(tight(1.5D)))
+                                        .add(squadRight.scale(tight(-9.5D)))
                                         .add(0.0D, 0.8D, 0.0D),
                                 squadYaw,
                                 0.0F,
@@ -1170,8 +1178,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 9),
                                 ModEntities.advanced(),
                                 formationCenter
-                                        .add(squadForward.scale(-1.5D))
-                                        .add(squadRight.scale(4.5D))
+                                        .add(squadForward.scale(tight(-1.5D)))
+                                        .add(squadRight.scale(tight(4.5D)))
                                         .add(0.0D, 0.2D, 0.0D),
                                 wrapDegrees(squadYaw + 4.0F),
                                 0.0F,
@@ -1182,8 +1190,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 10),
                                 ModEntities.basic(),
                                 formationCenter
-                                        .add(squadForward.scale(-10.5D))
-                                        .add(squadRight.scale(-4.5D))
+                                        .add(squadForward.scale(tight(-10.5D)))
+                                        .add(squadRight.scale(tight(-4.5D)))
                                         .add(0.0D, -2.0D, 0.0D),
                                 wrapDegrees(squadYaw + 7.0F),
                                 2.0F,
@@ -1194,14 +1202,15 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 11),
                                 ModEntities.basic(),
                                 formationCenter
-                                        .add(squadForward.scale(-9.0D))
-                                        .add(squadRight.scale(5.0D))
+                                        .add(squadForward.scale(tight(-9.0D)))
+                                        .add(squadRight.scale(tight(5.0D)))
                                         .add(0.0D, -1.4D, 0.0D),
                                 wrapDegrees(squadYaw + 3.0F),
                                 3.0F,
                                 INPUT_FORWARD_LEFT,
                                 EnumArmorKit.FULL_IRON,
                                 EnumWeaponKit.IRON_SWORD_OPEN));
+        requireGrouped("multiplayer spectator", plans, MULTI_SPECTATOR_MAX_SPAN);
 
         server.runOnServer(
                 minecraftServer -> {
@@ -1251,18 +1260,30 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         .add(0.0D, COMBAT_ALTITUDE_ABOVE_GROUND, 0.0D);
 
         final Vec3 rivalHero =
-                viewerHero.add(forward.scale(14.0D)).add(right.scale(-1.2D)).add(0.0D, 0.8D, 0.0D);
+                viewerHero
+                        .add(forward.scale(tight(14.0D)))
+                        .add(right.scale(tight(-1.2D)))
+                        .add(0.0D, 0.8D, 0.0D);
         final Vec3 leftDuelA =
-                viewerHero.add(forward.scale(22.0D)).add(right.scale(-20.0D)).add(0.0D, 2.2D, 0.0D);
+                viewerHero
+                        .add(forward.scale(tight(22.0D)))
+                        .add(right.scale(tight(-20.0D)))
+                        .add(0.0D, 2.2D, 0.0D);
         final Vec3 leftDuelB =
                 viewerHero
-                        .add(forward.scale(26.5D))
-                        .add(right.scale(-10.5D))
+                        .add(forward.scale(tight(26.5D)))
+                        .add(right.scale(tight(-10.5D)))
                         .add(0.0D, -0.8D, 0.0D);
         final Vec3 rightDuelA =
-                viewerHero.add(forward.scale(23.0D)).add(right.scale(14.5D)).add(0.0D, 3.0D, 0.0D);
+                viewerHero
+                        .add(forward.scale(tight(23.0D)))
+                        .add(right.scale(tight(14.5D)))
+                        .add(0.0D, 3.0D, 0.0D);
         final Vec3 rightDuelB =
-                viewerHero.add(forward.scale(27.5D)).add(right.scale(24.0D)).add(0.0D, 0.4D, 0.0D);
+                viewerHero
+                        .add(forward.scale(tight(27.5D)))
+                        .add(right.scale(tight(24.0D)))
+                        .add(0.0D, 0.4D, 0.0D);
 
         final float viewerYaw = yawTowards(viewerHero, rivalHero);
         final float viewerPitch = COMBAT_RIDER_PITCH;
@@ -1314,6 +1335,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 INPUT_STRAFE_LEFT,
                                 EnumArmorKit.IRON_PLUS_DIAMOND_CHEST,
                                 EnumWeaponKit.CHARGED_CROSSBOW_SHIELD));
+        requireGrouped("combat rider", plans, COMBAT_RIDER_MAX_SPAN);
 
         final Vec3[] viewerStartHolder = new Vec3[1];
         server.runOnServer(
@@ -1468,25 +1490,43 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         // Duel A (left 1v1): b0 vs b1.
         final Vec3 duelA1 =
                 arenaCenter
-                        .add(right.scale(-16.0D))
-                        .add(forward.scale(-4.0D))
+                        .add(right.scale(tight(-16.0D)))
+                        .add(forward.scale(tight(-4.0D)))
                         .add(0.0D, 1.6D, 0.0D);
         final Vec3 duelA2 =
-                arenaCenter.add(right.scale(-7.5D)).add(forward.scale(2.5D)).add(0.0D, -0.6D, 0.0D);
+                arenaCenter
+                        .add(right.scale(tight(-7.5D)))
+                        .add(forward.scale(tight(2.5D)))
+                        .add(0.0D, -0.6D, 0.0D);
 
         // Duel B (right 1v1): b2 vs b3.
         final Vec3 duelB1 =
-                arenaCenter.add(right.scale(8.5D)).add(forward.scale(-3.5D)).add(0.0D, -1.2D, 0.0D);
+                arenaCenter
+                        .add(right.scale(tight(8.5D)))
+                        .add(forward.scale(tight(-3.5D)))
+                        .add(0.0D, -1.2D, 0.0D);
         final Vec3 duelB2 =
-                arenaCenter.add(right.scale(17.5D)).add(forward.scale(2.0D)).add(0.0D, 1.0D, 0.0D);
+                arenaCenter
+                        .add(right.scale(tight(17.5D)))
+                        .add(forward.scale(tight(2.0D)))
+                        .add(0.0D, 1.0D, 0.0D);
 
         // Duel C (upper-center 1v2): b4 (Legendary) vs b5 & b6 (Advanced + Basic).
         final Vec3 duelCSolo =
-                arenaCenter.add(right.scale(1.0D)).add(forward.scale(12.5D)).add(0.0D, 6.2D, 0.0D);
+                arenaCenter
+                        .add(right.scale(tight(1.0D)))
+                        .add(forward.scale(tight(12.5D)))
+                        .add(0.0D, 6.2D, 0.0D);
         final Vec3 duelCFlankLeft =
-                arenaCenter.add(right.scale(-5.5D)).add(forward.scale(8.5D)).add(0.0D, 3.8D, 0.0D);
+                arenaCenter
+                        .add(right.scale(tight(-5.5D)))
+                        .add(forward.scale(tight(8.5D)))
+                        .add(0.0D, 3.8D, 0.0D);
         final Vec3 duelCFlankRight =
-                arenaCenter.add(right.scale(7.0D)).add(forward.scale(9.0D)).add(0.0D, 4.2D, 0.0D);
+                arenaCenter
+                        .add(right.scale(tight(7.0D)))
+                        .add(forward.scale(tight(9.0D)))
+                        .add(0.0D, 4.2D, 0.0D);
 
         final List<RiderPlan> plans =
                 List.of(
@@ -1553,6 +1593,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 INPUT_FORWARD_LEFT,
                                 EnumArmorKit.FULL_IRON,
                                 EnumWeaponKit.CHARGED_CROSSBOW_OPEN));
+        requireGrouped("combat spectator", plans, COMBAT_SPECTATOR_MAX_SPAN);
 
         server.runOnServer(
                 minecraftServer -> {
@@ -2481,6 +2522,29 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
             ScenicOverlook multiSpectator,
             ScenicOverlook combatRider,
             ScenicOverlook combatSpectator) {}
+
+    private static double tight(final double offset) {
+        return offset * GROUP_TIGHTNESS;
+    }
+
+    private static void requireGrouped(
+            final String scene, final List<RiderPlan> plans, final double maxSpan) {
+        double widest = 0.0D;
+        for (int i = 0; i < plans.size(); i++) {
+            for (int j = i + 1; j < plans.size(); j++) {
+                final Vec3 a = plans.get(i).heroPos();
+                final Vec3 b = plans.get(j).heroPos();
+                widest = Math.max(widest, Math.hypot(a.x - b.x, a.z - b.z));
+            }
+        }
+        require(
+                widest <= maxSpan,
+                scene
+                        + " riders span "
+                        + widest
+                        + " blocks horizontally; the grouped limit is "
+                        + maxSpan);
+    }
 
     private record RiderPlan(
             GalleryBot bot,
