@@ -115,6 +115,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final String OUTPUT_DIR_PROPERTY = "magic_carpet.gallery.outputDir";
     private static final String ROSTER_FILE_PROPERTY = "magic_carpet.gallery.rosterFile";
     private static final String SHOTS_FILTER_PROPERTY = "magic_carpet.gallery.shots";
+    private static final String EXCEPTIONS_PROPERTY = "magic_carpet.gallery.exceptions";
     private static final String DEFAULT_OUTPUT_DIR = "build/gallery";
     private static final String DEFAULT_ROSTER_FILE =
             Path.of(System.getProperty("user.home"), "agent-work", "gallery-roster.json")
@@ -131,11 +132,17 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final int GALLERY_GUI_SCALE = 3;
     private static final int GALLERY_VIEW_DISTANCE = 32;
     private static final int GALLERY_SIMULATION_DISTANCE = 8;
-    private static final int GALLERY_ENTITY_BROADCAST_PERCENT = 300;
-    private static final double GALLERY_ENTITY_DISTANCE_SCALING = 3.0D;
+    private static final boolean WITH_EXCEPTIONS =
+            Boolean.parseBoolean(System.getProperty(EXCEPTIONS_PROPERTY, "true"));
+    private static final int PRESET_ENTITY_BROADCAST_PERCENT = 100;
+    private static final double PRESET_ENTITY_DISTANCE_SCALING = 1.0D;
+    private static final int GALLERY_ENTITY_BROADCAST_PERCENT =
+            WITH_EXCEPTIONS ? 300 : PRESET_ENTITY_BROADCAST_PERCENT;
+    private static final double GALLERY_ENTITY_DISTANCE_SCALING =
+            WITH_EXCEPTIONS ? 3.0D : PRESET_ENTITY_DISTANCE_SCALING;
     private static final String DELUXE_DAVE_NAME = "Deluxe_Dave";
     private static final int NORMAL_FOV = 70;
-    private static final int CLOSEUP_FOV = 42;
+    private static final int CLOSEUP_FOV = WITH_EXCEPTIONS ? 42 : NORMAL_FOV;
     private static final int CHUNK_WINDOW_RADIUS = 12;
     private static final int CHUNK_WAIT_TIMEOUT_TICKS = 1600;
     private static final int RENDER_STABLE_TICKS = 12;

@@ -61,6 +61,13 @@ def galleryShotsFilter = providers.gradleProperty('galleryShots')
 		.orElse(providers.systemProperty('magic_carpet.gallery.shots'))
 		.orElse('all')
 		.get()
+def galleryExceptions = providers.gradleProperty('galleryExceptions')
+		.orElse(providers.systemProperty('magic_carpet.gallery.exceptions'))
+		.orElse('true')
+		.get()
+if (!['true', 'false'].contains(galleryExceptions)) {
+	throw new GradleException("galleryExceptions must be true or false, got '${galleryExceptions}'")
+}
 def galleryUsername = providers.gradleProperty('galleryUsername').orNull
 if ((galleryUsername == null || galleryUsername.isBlank()) && galleryRosterText != null) {
 	def parsed = new JsonSlurper().parseText(galleryRosterText)
@@ -109,7 +116,7 @@ def prepareGalleryRun = tasks.register('prepareGalleryRun') {
 		options.put("renderDistance", "32")
 		options.put("renderClouds", "\"true\"")
 		options.put("biomeBlendRadius", "2")
-		options.put("entityDistanceScaling", "3.0")
+		options.put("entityDistanceScaling", galleryExceptions == 'true' ? "3.0" : "1.0")
 		options.put("mipmapLevels", "4")
 		def contents = options.collect { k, v -> "${k}:${v}" }.join("\n") + "\n"
 		java.nio.file.Files.writeString(runPath.resolve('options.txt'), contents)
@@ -132,7 +139,8 @@ tasks.register('captureGallery', ClientGameTestProductionRunTask) {
 			'-Dminecraftmodconventions.clientGameTest=true',
 			"-Dmagic_carpet.gallery.outputDir=${galleryOutputDir.get().asFile.absolutePath}",
 			"-Dmagic_carpet.gallery.rosterFile=${galleryRosterPath}",
-			"-Dmagic_carpet.gallery.shots=${galleryShotsFilter}"
+			"-Dmagic_carpet.gallery.shots=${galleryShotsFilter}",
+			"-Dmagic_carpet.gallery.exceptions=${galleryExceptions}"
 	)
 	programArgs.addAll('--username', galleryUsername)
 }
