@@ -133,7 +133,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final int GALLERY_SIMULATION_DISTANCE = 8;
     private static final String DELUXE_DAVE_NAME = "Deluxe_Dave";
     private static final int NORMAL_FOV = 70;
-    private static final int CLOSEUP_FOV = 42;
+    private static final int CLOSEUP_FOV = Integer.getInteger("magic_carpet.gallery.closeupFov", 42);
     private static final int CHUNK_WINDOW_RADIUS = 12;
     private static final int CHUNK_WAIT_TIMEOUT_TICKS = 1600;
     private static final int RENDER_STABLE_TICKS = 12;

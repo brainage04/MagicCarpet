@@ -61,6 +61,10 @@ def galleryShotsFilter = providers.gradleProperty('galleryShots')
 		.orElse(providers.systemProperty('magic_carpet.gallery.shots'))
 		.orElse('all')
 		.get()
+def galleryCloseupFov = providers.gradleProperty('galleryCloseupFov')
+		.orElse(providers.systemProperty('magic_carpet.gallery.closeupFov'))
+		.orElse('42')
+		.get()
 def galleryUsername = providers.gradleProperty('galleryUsername').orNull
 if ((galleryUsername == null || galleryUsername.isBlank()) && galleryRosterText != null) {
 	def parsed = new JsonSlurper().parseText(galleryRosterText)
@@ -132,7 +136,8 @@ tasks.register('captureGallery', ClientGameTestProductionRunTask) {
 			'-Dminecraftmodconventions.clientGameTest=true',
 			"-Dmagic_carpet.gallery.outputDir=${galleryOutputDir.get().asFile.absolutePath}",
 			"-Dmagic_carpet.gallery.rosterFile=${galleryRosterPath}",
-			"-Dmagic_carpet.gallery.shots=${galleryShotsFilter}"
+			"-Dmagic_carpet.gallery.shots=${galleryShotsFilter}",
+			"-Dmagic_carpet.gallery.closeupFov=${galleryCloseupFov}"
 	)
 	programArgs.addAll('--username', galleryUsername)
 }
