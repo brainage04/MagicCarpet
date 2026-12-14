@@ -129,8 +129,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final int SCREENSHOT_WIDTH = 1920;
     private static final int SCREENSHOT_HEIGHT = 1080;
     private static final int GALLERY_GUI_SCALE = 3;
-    private static final int GALLERY_VIEW_DISTANCE = 14;
-    private static final int GALLERY_SIMULATION_DISTANCE = 10;
+    private static final int GALLERY_VIEW_DISTANCE = 32;
+    private static final int GALLERY_SIMULATION_DISTANCE = 8;
     private static final int GALLERY_ENTITY_BROADCAST_PERCENT = 300;
     private static final double GALLERY_ENTITY_DISTANCE_SCALING = 3.0D;
     private static final String DELUXE_DAVE_NAME = "Deluxe_Dave";
@@ -144,12 +144,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final int SKIN_WAIT_TICKS = 240;
     private static final int SETTLE_TICKS = 6;
 
-    private static final int TIME_THREE_TIERS = 3200;
-    private static final int TIME_BASIC_FLIGHT = 6400;
-    private static final int TIME_MULTI_RIDER = 2400;
-    private static final int TIME_MULTI_SPECTATOR = 5200;
-    private static final int TIME_COMBAT_RIDER = 9800;
-    private static final int TIME_COMBAT_SPECTATOR = 11400;
+    private static final int TIME_DAYTIME = 6000;
 
     private static final int MAX_PLAYERS = 16;
     private static final int REQUIRED_BOTS = 7;
@@ -322,7 +317,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 throw new AssertionError(
                                         "Gallery world must be a normal Overworld, not superflat.");
                             }
-                            configureDaylightAndRules(minecraftServer, TIME_THREE_TIERS);
+                            configureDaylightAndRules(minecraftServer, TIME_DAYTIME);
                             final GallerySites sites = locateGallerySites(level);
                             sitesHolder[0] = sites;
                             final ScenicOverlook initial = sites.threeTiers();
@@ -919,7 +914,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setTimeOfDay(minecraftServer, TIME_THREE_TIERS);
+                    setTimeOfDay(minecraftServer, TIME_DAYTIME);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     clearSceneEntities(level, overlook.standPos(), bots, overlook);
@@ -970,7 +965,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setTimeOfDay(minecraftServer, TIME_BASIC_FLIGHT);
+                    setTimeOfDay(minecraftServer, TIME_DAYTIME);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     clearSceneEntities(level, overlook.standPos(), bots, overlook);
@@ -1107,7 +1102,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final Vec3[] viewerStartHolder = new Vec3[1];
         server.runOnServer(
                 minecraftServer -> {
-                    setTimeOfDay(minecraftServer, TIME_MULTI_RIDER);
+                    setTimeOfDay(minecraftServer, TIME_DAYTIME);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     clearSceneEntities(level, overlook.standPos(), bots, overlook);
@@ -1272,7 +1267,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setTimeOfDay(minecraftServer, TIME_MULTI_SPECTATOR);
+                    setTimeOfDay(minecraftServer, TIME_DAYTIME);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     clearSceneEntities(level, overlook.standPos(), bots, overlook);
@@ -1385,7 +1380,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final Vec3[] viewerStartHolder = new Vec3[1];
         server.runOnServer(
                 minecraftServer -> {
-                    setTimeOfDay(minecraftServer, TIME_COMBAT_RIDER);
+                    setTimeOfDay(minecraftServer, TIME_DAYTIME);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     clearSceneEntities(level, overlook.standPos(), bots, overlook);
@@ -1623,7 +1618,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setTimeOfDay(minecraftServer, TIME_COMBAT_SPECTATOR);
+                    setTimeOfDay(minecraftServer, TIME_DAYTIME);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     clearSceneEntities(level, overlook.standPos(), bots, overlook);
@@ -1740,7 +1735,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setTimeOfDay(minecraftServer, TIME_THREE_TIERS);
+                    setTimeOfDay(minecraftServer, TIME_DAYTIME);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     clearSceneEntities(level, overlook.standPos(), bots, overlook);
@@ -1790,7 +1785,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setTimeOfDay(minecraftServer, TIME_BASIC_FLIGHT);
+                    setTimeOfDay(minecraftServer, TIME_DAYTIME);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     clearSceneEntities(level, overlook.standPos(), bots, overlook);
