@@ -131,8 +131,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final int GALLERY_GUI_SCALE = 3;
     private static final int GALLERY_VIEW_DISTANCE = 32;
     private static final int GALLERY_SIMULATION_DISTANCE = 8;
-    private static final int GALLERY_ENTITY_BROADCAST_PERCENT = 300;
-    private static final double GALLERY_ENTITY_DISTANCE_SCALING = 3.0D;
     private static final String DELUXE_DAVE_NAME = "Deluxe_Dave";
     private static final int NORMAL_FOV = 70;
     private static final int CLOSEUP_FOV = 42;
@@ -292,7 +290,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     HudElementRegistry.removeElement(RECORDING_HUD_ID);
                     client.options.guiScale().set(GALLERY_GUI_SCALE);
                     client.options.renderDistance().set(GALLERY_VIEW_DISTANCE);
-                    client.options.entityDistanceScaling().set(GALLERY_ENTITY_DISTANCE_SCALING);
                     client.options.particles().set(ParticleStatus.ALL);
                     client.options.chunkSectionFadeInTime().set(0.0D);
                     client.options.notificationDisplayTime().set(0.5D);
@@ -344,9 +341,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                 context.runOnClient(
                         client -> {
                             client.options.renderDistance().set(GALLERY_VIEW_DISTANCE);
-                            client.options
-                                    .entityDistanceScaling()
-                                    .set(GALLERY_ENTITY_DISTANCE_SCALING);
                             client.options.broadcastOptions();
                             client.options.particles().set(ParticleStatus.ALL);
                             client.gui.hud.getChat().clearMessages(false);
@@ -734,13 +728,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         properties.setProperty("view-distance", Integer.toString(GALLERY_VIEW_DISTANCE));
         properties.setProperty(
                 "simulation-distance", Integer.toString(GALLERY_SIMULATION_DISTANCE));
-        // Scale EntityType.Builder's default clientTrackingRange=5 chunks (EntityType.java:478)
-        // via server.properties (DedicatedServerProperties.java:116-118;
-        // DedicatedServer.java:733-734; ChunkMap.java:1408-1423) so carpets staggered ~100 blocks
-        // ahead stay tracked and rendered.
-        properties.setProperty(
-                "entity-broadcast-range-percentage",
-                Integer.toString(GALLERY_ENTITY_BROADCAST_PERCENT));
         properties.setProperty("spawn-protection", "0");
         properties.setProperty("difficulty", "easy");
         properties.setProperty("spawn-monsters", "false");
