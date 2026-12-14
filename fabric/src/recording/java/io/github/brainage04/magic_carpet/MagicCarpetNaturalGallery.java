@@ -355,6 +355,13 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                     .entityDistanceScaling()
                                     .set(GALLERY_ENTITY_DISTANCE_SCALING);
                             client.options.broadcastOptions();
+                            MagicCarpet.LOGGER.info(
+                                    "Gallery client: renderDistance={} effective={} entityDistanceScaling={}"
+                                            + " withExceptions={}",
+                                    client.options.renderDistance().get(),
+                                    client.options.getEffectiveRenderDistance(),
+                                    client.options.entityDistanceScaling().get(),
+                                    WITH_EXCEPTIONS);
                             client.options.particles().set(ParticleStatus.ALL);
                             client.gui.hud.getChat().clearMessages(false);
                             client.gui.hud.setOverlayMessage(Component.empty(), false);
