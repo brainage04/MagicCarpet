@@ -146,7 +146,7 @@ tasks.register('captureGallery', NaturalGalleryProductionRunTask) {
 		def shader = project.providers.environmentVariable('GALLERY_SHADER').get()
 		if (shader.startsWith('ComplementaryUnbound_')) {
 			def settings = new File(galleryRunDir.get().asFile, "shaderpacks/${shader}.txt")
-			settings.text = 'BORDER_FOG=false\nATM_FOG_MULT=0.50\nATM_FOG_DISTANCE=200\nCLOUD_STYLE_DEFINE=0\n'
+			settings.text = 'BORDER_FOG=false\nATM_FOG_MULT=0.50\nATM_FOG_DISTANCE=200\nCLOUD_STYLE_DEFINE=50\n'
 			logger.lifecycle("Gallery ${shader}: ${settings.text.readLines().join(', ')}")
 		}
 	}
