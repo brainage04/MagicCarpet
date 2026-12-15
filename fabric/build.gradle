@@ -143,6 +143,12 @@ tasks.register('captureGallery', NaturalGalleryProductionRunTask) {
 		if (!project.ext.has('galleryTerrain')) {
 			throw new GradleException('Use -I ../MinecraftModConventions/scripts/gallery.init.gradle')
 		}
+		def shader = project.providers.environmentVariable('GALLERY_SHADER').get()
+		if (shader.startsWith('ComplementaryUnbound_')) {
+			def settings = new File(galleryRunDir.get().asFile, "shaderpacks/${shader}.txt")
+			settings.text = 'BORDER_FOG=false\nATM_FOG_MULT=0.50\nATM_FOG_DISTANCE=200\nCLOUD_STYLE_DEFINE=0\n'
+			logger.lifecycle("Gallery ${shader}: ${settings.text.readLines().join(', ')}")
+		}
 	}
 	jvmArgs.addAll(
 			'-Dfabric.client.gametest',
