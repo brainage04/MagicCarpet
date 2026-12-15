@@ -119,7 +119,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final String DEFAULT_ROSTER_FILE =
             Path.of(System.getProperty("user.home"), "agent-work", "gallery-roster.json")
                     .toString();
-    private static final String GALLERY_SEED = "8675309";
+    private static final String GALLERY_SEED = System.getProperty("gallery.seed");
     private static final String FILTER_ALL = "all";
 
     private static final Identifier RECORDING_HUD_ID =
@@ -191,9 +191,12 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final double MULTI_ALTITUDE_ABOVE_GROUND = 28.0D;
     private static final float MULTI_RIDER_PITCH = 5.5F;
     private static final int MULTI_FLIGHT_TICKS = 16;
-    private static final double MULTI_SPECTATOR_BACK = 62.0D;
+    private static final double RIDER_FORMATION_SCALE = 0.58D;
+    private static final double SPECTATOR_FORMATION_SCALE = 0.46D;
+    private static final int MIN_RIDER_HEIGHT_PX = 20;
+    private static final double MULTI_SPECTATOR_BACK = 74.0D;
     private static final double MULTI_SPECTATOR_RIGHT = 12.0D;
-    private static final double MULTI_SPECTATOR_HEIGHT = 11.0D;
+    private static final double MULTI_SPECTATOR_HEIGHT = 7.0D;
 
     private static final double COMBAT_ALTITUDE_ABOVE_GROUND = 30.0D;
     private static final float COMBAT_RIDER_PITCH = 10.0F;
@@ -335,6 +338,11 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         context, server, "MagicCarpet Natural Gallery");
                 connected = true;
                 ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
+                java.util.ServiceLoader.load(FabricClientGameTest.class)
+                        .findFirst()
+                        .orElseThrow(
+                                () -> new IllegalStateException("Run with MMC gallery.init.gradle"))
+                        .runTest(context);
                 applyViewerRosterSkin(context, server, playerName, roster.viewer());
                 waitForRosterSkins(context, roster);
                 applySlimArmOverrideIfPresent(context, DELUXE_DAVE_NAME);
@@ -1029,8 +1037,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 1),
                                 ModEntities.legendary(),
                                 heroAnchor
-                                        .add(forward.scale(90.0D))
-                                        .add(right.scale(-15.0D))
+                                        .add(forward.scale(90.0D * RIDER_FORMATION_SCALE))
+                                        .add(right.scale(-15.0D * RIDER_FORMATION_SCALE))
                                         .add(0.0D, 6.5D, 0.0D),
                                 wrapDegrees(overlook.yaw() + 4.0F),
                                 -2.5F,
@@ -1041,8 +1049,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 2),
                                 ModEntities.legendary(),
                                 heroAnchor
-                                        .add(forward.scale(100.0D))
-                                        .add(right.scale(14.0D))
+                                        .add(forward.scale(100.0D * RIDER_FORMATION_SCALE))
+                                        .add(right.scale(14.0D * RIDER_FORMATION_SCALE))
                                         .add(0.0D, 8.5D, 0.0D),
                                 wrapDegrees(overlook.yaw() - 5.0F),
                                 -2.0F,
@@ -1053,8 +1061,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 3),
                                 ModEntities.advanced(),
                                 heroAnchor
-                                        .add(forward.scale(44.0D))
-                                        .add(right.scale(-17.0D))
+                                        .add(forward.scale(44.0D * RIDER_FORMATION_SCALE))
+                                        .add(right.scale(-17.0D * RIDER_FORMATION_SCALE))
                                         .add(0.0D, 2.2D, 0.0D),
                                 wrapDegrees(overlook.yaw() + 5.0F),
                                 0.0F,
@@ -1065,8 +1073,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 4),
                                 ModEntities.advanced(),
                                 heroAnchor
-                                        .add(forward.scale(54.0D))
-                                        .add(right.scale(18.5D))
+                                        .add(forward.scale(54.0D * RIDER_FORMATION_SCALE))
+                                        .add(right.scale(18.5D * RIDER_FORMATION_SCALE))
                                         .add(0.0D, 1.0D, 0.0D),
                                 wrapDegrees(overlook.yaw() - 6.0F),
                                 0.5F,
@@ -1077,8 +1085,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 5),
                                 ModEntities.basic(),
                                 heroAnchor
-                                        .add(forward.scale(12.0D))
-                                        .add(right.scale(9.5D))
+                                        .add(forward.scale(12.0D * RIDER_FORMATION_SCALE))
+                                        .add(right.scale(9.5D * RIDER_FORMATION_SCALE))
                                         .add(0.0D, -1.8D, 0.0D),
                                 wrapDegrees(overlook.yaw() - 3.0F),
                                 2.0F,
@@ -1144,6 +1152,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     MULTI_XP_LEVEL,
                     MULTI_XP_PROGRESS);
             clearHudNoise(context);
+            checkRiders(context, SHOT_MULTI_RIDER, plans.size());
             captureShot(context, outputDir, SHOT_MULTI_RIDER);
         } finally {
             context.getInput().releaseKey(options -> options.keyUp);
@@ -1170,8 +1179,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
 
         final Vec3 spectatorPos =
                 formationCenter
-                        .add(squadForward.scale(-MULTI_SPECTATOR_BACK))
-                        .add(squadRight.scale(MULTI_SPECTATOR_RIGHT))
+                        .add(squadForward.scale(-MULTI_SPECTATOR_BACK * SPECTATOR_FORMATION_SCALE))
+                        .add(squadRight.scale(MULTI_SPECTATOR_RIGHT * SPECTATOR_FORMATION_SCALE))
                         .add(0.0D, MULTI_SPECTATOR_HEIGHT, 0.0D);
         final Vec3 lookTarget = formationCenter;
         final float spectatorYaw = yawTowards(spectatorPos, lookTarget);
@@ -1183,8 +1192,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 6),
                                 ModEntities.legendary(),
                                 formationCenter
-                                        .add(squadForward.scale(48.0D))
-                                        .add(squadRight.scale(-12.0D))
+                                        .add(squadForward.scale(48.0D * SPECTATOR_FORMATION_SCALE))
+                                        .add(squadRight.scale(-12.0D * SPECTATOR_FORMATION_SCALE))
                                         .add(0.0D, 6.8D, 0.0D),
                                 wrapDegrees(squadYaw - 4.0F),
                                 -3.0F,
@@ -1195,8 +1204,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 7),
                                 ModEntities.legendary(),
                                 formationCenter
-                                        .add(squadForward.scale(56.0D))
-                                        .add(squadRight.scale(12.0D))
+                                        .add(squadForward.scale(56.0D * SPECTATOR_FORMATION_SCALE))
+                                        .add(squadRight.scale(12.0D * SPECTATOR_FORMATION_SCALE))
                                         .add(0.0D, 5.5D, 0.0D),
                                 wrapDegrees(squadYaw - 5.0F),
                                 -2.0F,
@@ -1207,8 +1216,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 8),
                                 ModEntities.advanced(),
                                 formationCenter
-                                        .add(squadForward.scale(2.0D))
-                                        .add(squadRight.scale(-14.0D))
+                                        .add(squadForward.scale(2.0D * SPECTATOR_FORMATION_SCALE))
+                                        .add(squadRight.scale(-14.0D * SPECTATOR_FORMATION_SCALE))
                                         .add(0.0D, 1.2D, 0.0D),
                                 squadYaw,
                                 0.0F,
@@ -1219,8 +1228,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 9),
                                 ModEntities.advanced(),
                                 formationCenter
-                                        .add(squadForward.scale(12.0D))
-                                        .add(squadRight.scale(12.0D))
+                                        .add(squadForward.scale(12.0D * SPECTATOR_FORMATION_SCALE))
+                                        .add(squadRight.scale(12.0D * SPECTATOR_FORMATION_SCALE))
                                         .add(0.0D, 0.4D, 0.0D),
                                 wrapDegrees(squadYaw + 3.0F),
                                 0.0F,
@@ -1231,8 +1240,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 10),
                                 ModEntities.basic(),
                                 formationCenter
-                                        .add(squadForward.scale(-46.0D))
-                                        .add(squadRight.scale(-5.0D))
+                                        .add(squadForward.scale(-46.0D * SPECTATOR_FORMATION_SCALE))
+                                        .add(squadRight.scale(-5.0D * SPECTATOR_FORMATION_SCALE))
                                         .add(0.0D, -1.5D, 0.0D),
                                 wrapDegrees(squadYaw + 4.0F),
                                 2.0F,
@@ -1243,8 +1252,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 botAt(bots, 11),
                                 ModEntities.basic(),
                                 formationCenter
-                                        .add(squadForward.scale(-38.0D))
-                                        .add(squadRight.scale(10.0D))
+                                        .add(squadForward.scale(-38.0D * SPECTATOR_FORMATION_SCALE))
+                                        .add(squadRight.scale(10.0D * SPECTATOR_FORMATION_SCALE))
                                         .add(0.0D, -0.5D, 0.0D),
                                 wrapDegrees(squadYaw + 2.0F),
                                 2.5F,
@@ -1279,6 +1288,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         try {
             context.waitTicks(MULTI_FLIGHT_TICKS);
             clearHudNoise(context);
+            checkRiders(context, SHOT_MULTI_SPECTATOR, plans.size());
             captureShot(context, outputDir, SHOT_MULTI_SPECTATOR);
         } finally {
             stopBotInputs(server, plans);
@@ -2267,6 +2277,51 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     client.gui.hud.setOverlayMessage(Component.empty(), false);
                 });
         context.waitTick();
+    }
+
+    private static void checkRiders(
+            final ClientGameTestContext context, final String name, final int expected) {
+        context.runOnClient(
+                client -> {
+                    int riders = 0;
+                    for (final var player : client.level.players()) {
+                        if (player == client.player
+                                || !(player.getVehicle() instanceof MagicCarpetEntity)) {
+                            continue;
+                        }
+                        final var box = player.getBoundingBox();
+                        double top = -1.0D;
+                        double bottom = 1.0D;
+                        for (double x : new double[] {box.minX, box.maxX}) {
+                            for (double z : new double[] {box.minZ, box.maxZ}) {
+                                for (double y : new double[] {box.minY, box.maxY}) {
+                                    final Vec3 point =
+                                            client.gameRenderer.projectPointToScreen(
+                                                    new Vec3(x, y, z));
+                                    require(
+                                            Math.abs(point.x) <= 1
+                                                    && Math.abs(point.y) <= 1
+                                                    && point.z >= 0
+                                                    && point.z <= 1,
+                                            name + ": clipped rider " + player.getScoreboardName());
+                                    top = Math.max(top, point.y);
+                                    bottom = Math.min(bottom, point.y);
+                                }
+                            }
+                        }
+                        final int pixels = (int) ((top - bottom) * SCREENSHOT_HEIGHT / 2);
+                        System.out.println(
+                                name
+                                        + ": "
+                                        + player.getScoreboardName()
+                                        + " height="
+                                        + pixels
+                                        + "px");
+                        require(pixels > MIN_RIDER_HEIGHT_PX, name + ": distant rider too small");
+                        riders++;
+                    }
+                    require(riders == expected, name + ": missing riders");
+                });
     }
 
     private static void captureShot(
