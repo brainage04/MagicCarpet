@@ -2328,13 +2328,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                             }
                         }
                         final int pixels = (int) ((top - bottom) * SCREENSHOT_HEIGHT / 2);
-                        System.out.println(
-                                name
-                                        + ": "
-                                        + player.getScoreboardName()
-                                        + " height="
-                                        + pixels
-                                        + "px");
+                        MagicCarpet.LOGGER.info(
+                                "{}: {} height={}px", name, player.getScoreboardName(), pixels);
                         require(pixels > MIN_RIDER_HEIGHT_PX, name + ": distant rider too small");
                         riders++;
                     }
