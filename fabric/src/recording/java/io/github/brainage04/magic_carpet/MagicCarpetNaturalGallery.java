@@ -33,6 +33,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Properties;
+import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -280,6 +281,10 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
+        if (GALLERY_SEED == null || GALLERY_SEED.isBlank()) {
+            throw new IllegalStateException(
+                    "Missing gallery.seed: run with MMC gallery.init.gradle");
+        }
         final Path outputDir = Path.of(System.getProperty(OUTPUT_DIR_PROPERTY, DEFAULT_OUTPUT_DIR));
         final Path rosterPath =
                 Path.of(System.getProperty(ROSTER_FILE_PROPERTY, DEFAULT_ROSTER_FILE));
@@ -338,10 +343,23 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         context, server, "MagicCarpet Natural Gallery");
                 connected = true;
                 ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
-                java.util.ServiceLoader.load(FabricClientGameTest.class)
+                final long actualSeed = server.computeOnServer(s -> s.overworld().getSeed());
+                if (actualSeed != Long.parseLong(GALLERY_SEED)) {
+                    throw new IllegalStateException("Wrong gallery world seed: " + actualSeed);
+                }
+                ServiceLoader.load(FabricClientGameTest.class).stream()
+                        .filter(
+                                provider ->
+                                        provider.type()
+                                                .getName()
+                                                .equals(
+                                                        "io.github.brainage04.gallery.GalleryTerrain"))
                         .findFirst()
                         .orElseThrow(
-                                () -> new IllegalStateException("Run with MMC gallery.init.gradle"))
+                                () ->
+                                        new IllegalStateException(
+                                                "Missing GalleryTerrain: run with MMC gallery.init.gradle"))
+                        .get()
                         .runTest(context);
                 applyViewerRosterSkin(context, server, playerName, roster.viewer());
                 waitForRosterSkins(context, roster);
