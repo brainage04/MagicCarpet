@@ -353,8 +353,7 @@ public class MagicCarpetEntity extends VehicleEntity {
         this.move(MoverType.PLAYER, this.getDeltaMovement());
         if (this.getControllingPassenger() instanceof ServerPlayer serverPlayer) {
             final Vec3 moved = this.position().subtract(beforeMove);
-            final int centimeters =
-                    (int) Math.round(Math.hypot(moved.x, moved.z) * CENTIMETERS_PER_BLOCK);
+            final int centimeters = (int) Math.round(moved.length() * CENTIMETERS_PER_BLOCK);
             if (centimeters > 0) {
                 serverPlayer.awardStat(ModStats.flyOneCm(), centimeters);
             }

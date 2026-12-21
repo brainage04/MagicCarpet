@@ -61,10 +61,22 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_dragon_breath",
-      "has_nether_star",
-      "has_diamond_block",
-      "has_advanced_magic_carpet",
+      "has_advanced_magic_carpet"
+    ],
+    [
+      "has_the_recipe",
+      "has_diamond_block"
+    ],
+    [
+      "has_the_recipe",
+      "has_dragon_breath"
+    ],
+    [
+      "has_the_recipe",
+      "has_nether_star"
+    ],
+    [
+      "has_the_recipe",
       "has_shulker_shell"
     ]
   ],

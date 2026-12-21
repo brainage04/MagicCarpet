@@ -31,7 +31,10 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_advanced_magic_carpet",
+      "has_advanced_magic_carpet"
+    ],
+    [
+      "has_the_recipe",
       "has_dyes"
     ]
   ],

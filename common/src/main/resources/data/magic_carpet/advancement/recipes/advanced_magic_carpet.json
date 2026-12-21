@@ -51,10 +51,19 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_blaze_rod",
-      "has_breeze_rod",
-      "has_gold_block",
       "has_basic_magic_carpet"
+    ],
+    [
+      "has_the_recipe",
+      "has_blaze_rod"
+    ],
+    [
+      "has_the_recipe",
+      "has_breeze_rod"
+    ],
+    [
+      "has_the_recipe",
+      "has_gold_block"
     ]
   ],
   "rewards": {

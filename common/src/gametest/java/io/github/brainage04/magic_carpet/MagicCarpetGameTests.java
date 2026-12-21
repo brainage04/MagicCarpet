@@ -448,6 +448,7 @@ public final class MagicCarpetGameTests {
         };
         helper.setBlock(new BlockPos(3, 1, 3), Blocks.STONE);
         for (int tier = 0; tier < items.length; tier++) {
+            for (boolean dyed : new boolean[] {false, true}) {
             for (GameType mode : new GameType[] {GameType.SURVIVAL, GameType.CREATIVE}) {
                 final Player player = helper.makeMockPlayer(mode);
                 mode.updatePlayerAbilities(player.getAbilities());
@@ -455,9 +456,11 @@ public final class MagicCarpetGameTests {
                 player.setXRot(90);
                 final ItemStack held = new ItemStack(items[tier], 2);
                 held.set(DataComponents.CUSTOM_NAME, Component.literal("Flying rug"));
-                held.set(
-                        DataComponents.DYED_COLOR,
-                        new DyedItemColor(DyeColor.RED.getTextureDiffuseColor() & 0xFFFFFF));
+                if (dyed) {
+                    held.set(
+                            DataComponents.DYED_COLOR,
+                            new DyedItemColor(DyeColor.RED.getTextureDiffuseColor() & 0xFFFFFF));
+                }
                 player.setItemInHand(InteractionHand.MAIN_HAND, held);
                 assertTrue(
                         items[tier].use(helper.getLevel(), player, InteractionHand.MAIN_HAND)
@@ -476,14 +479,15 @@ public final class MagicCarpetGameTests {
                 assertTrue(
                         Component.literal("Flying rug").equals(placed.getFirst().getCustomName()),
                         "Placement must preserve the item's name");
+                final int expectedColor =
+                        dyed ? ARGB.opaque(DyeColor.RED.getTextureDiffuseColor()) : 0;
                 assertTrue(
-                        placed.getFirst().dyeColor()
-                                == ARGB.opaque(DyeColor.RED.getTextureDiffuseColor()),
-                        "Placement must preserve the carpet's dye colour");
+                        placed.getFirst().dyeColor() == expectedColor,
+                        "Placement must preserve the carpet's dye presence");
                 assertTrue(
                         placed.getFirst().renderColor()
-                                == ARGB.opaque(DyeColor.RED.getTextureDiffuseColor()),
-                        "The placed carpet must render in its dye colour");
+                                == (dyed ? expectedColor : 0xFFFFFFFF),
+                        "The placed carpet must render in its dye colour or undyed white");
                 assertNear(
                         mode == GameType.CREATIVE ? 2 : 1,
                         held.getCount(),
@@ -491,6 +495,7 @@ public final class MagicCarpetGameTests {
                         "Placement consumption");
                 placed.getFirst().discard();
                 player.discard();
+            }
             }
         }
         final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
@@ -517,13 +522,16 @@ public final class MagicCarpetGameTests {
         };
         final Item[] items = {ModItems.basic(), ModItems.advanced(), ModItems.legendary()};
         for (int tier = 0; tier < types.length; tier++) {
+            for (boolean dyed : new boolean[] {false, true}) {
             final MagicCarpetEntity original =
                     (MagicCarpetEntity)
                             types[tier].create(helper.getLevel(), EntitySpawnReason.COMMAND);
             original.setPos(helper.absoluteVec(new Vec3(3.5, 3, 3.5)));
             original.setCustomName(Component.literal("Saved rug"));
-            original.applyDyeColor(
-                    new DyedItemColor(DyeColor.BLUE.getTextureDiffuseColor() & 0xFFFFFF));
+            if (dyed) {
+                original.applyDyeColor(
+                        new DyedItemColor(DyeColor.BLUE.getTextureDiffuseColor() & 0xFFFFFF));
+            }
             original.setDeltaMovement(0.2, 0.1, -0.3);
             final var output =
                     TagValueOutput.createWithContext(
@@ -546,9 +554,11 @@ public final class MagicCarpetGameTests {
             assertTrue(
                     original.getCustomName().equals(restored.getCustomName()),
                     "Name must survive reload");
+            final int expectedColor =
+                    dyed ? ARGB.opaque(DyeColor.BLUE.getTextureDiffuseColor()) : 0;
             assertTrue(
-                    restored.dyeColor() == ARGB.opaque(DyeColor.BLUE.getTextureDiffuseColor()),
-                    "Dye colour must survive reload");
+                    restored.dyeColor() == expectedColor,
+                    "Dye presence must survive reload");
             restored.hurtServer(helper.getLevel(), restored.damageSources().generic(), 5);
             assertTrue(restored.isRemoved(), "Enough damage must destroy the carpet");
             final var drops =
@@ -565,11 +575,11 @@ public final class MagicCarpetGameTests {
                             .equals(drops.getFirst().getItem().get(DataComponents.CUSTOM_NAME)),
                     "Dropped item must keep the carpet's name");
             assertTrue(
-                    DyedItemColor.getOrDefault(drops.getFirst().getItem(), 0)
-                            == ARGB.opaque(DyeColor.BLUE.getTextureDiffuseColor()),
-                    "Dropped item must keep the carpet's dye colour");
+                    DyedItemColor.getOrDefault(drops.getFirst().getItem(), 0) == expectedColor,
+                    "Dropped item must keep the carpet's dye presence");
             drops.getFirst().discard();
             original.discard();
+            }
         }
         helper.succeed();
     }
@@ -955,10 +965,6 @@ public final class MagicCarpetGameTests {
         }
     }
 
-    /**
-     * ServerPlayer ignores all damage until its client reports that it has loaded the level
-     * (ServerPlayer.java:1334, ServerGamePacketListenerImpl.java:2290 in 26.3).
-     */
     public static void vanillaSystems(final GameTestHelper helper) {
         final Identifier flySoundId =
                 Identifier.fromNamespaceAndPath(MagicCarpet.MOD_ID, ModSounds.FLY_PATH);
@@ -1022,6 +1028,14 @@ public final class MagicCarpetGameTests {
             assertTrue(
                     rider.getStats().getValue(ModStats.flyOneCm()) > 0,
                     "Flying a Magic Carpet must award the flight distance statistic");
+            rider.getStats().setValue(rider, ModStats.flyOneCm(), 0);
+            rider.setLastClientInput(new Input(false, false, false, false, true, false, false));
+            for (int tick = 0; tick < 20; tick++) {
+                carpet.tick();
+            }
+            assertTrue(
+                    rider.getStats().getValue(ModStats.flyOneCm()) > 0,
+                    "Rising on a Magic Carpet must award the flight distance statistic");
         } finally {
             rider.stopRiding();
             carpet.discard();
@@ -1030,6 +1044,10 @@ public final class MagicCarpetGameTests {
         helper.succeed();
     }
 
+    /**
+     * ServerPlayer ignores all damage until its client reports that it has loaded the level
+     * (ServerPlayer.java:1334, ServerGamePacketListenerImpl.java:2290 in 26.3).
+     */
     private static RecordingRider survivalRider(final GameTestHelper helper) {
         final RecordingRider rider = mockRider(helper, GameType.SURVIVAL);
         rider.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());

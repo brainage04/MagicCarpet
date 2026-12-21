@@ -31,8 +31,11 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_legendary_magic_carpet",
       "has_dyes"
+    ],
+    [
+      "has_the_recipe",
+      "has_legendary_magic_carpet"
     ]
   ],
   "rewards": {

@@ -302,7 +302,7 @@ def element(name, frm, to, u, v, w, h, d, mirror=False, rotation=None):
         "name": name,
         "from": frm,
         "to": to,
-        "faces": {k: {"uv": [round(c, 5) for c in r], "texture": "#0"} for k, r in faces.items()},
+        "faces": {k: {"uv": [round(c, 5) for c in r], "texture": "#0", "tintindex": 0} for k, r in faces.items()},
     }
     if rotation:
         result["rotation"] = rotation
