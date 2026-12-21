@@ -30,10 +30,11 @@ public final class NeoForgePlatform {
             DeferredRegister.create(Registries.CUSTOM_STAT, MagicCarpet.MOD_ID);
 
     public static void register(final IEventBus modBus) {
-        ModSounds.initialize(path -> {
-            final Identifier id = Identifier.fromNamespaceAndPath(MagicCarpet.MOD_ID, path);
-            return SOUNDS.register(path, () -> SoundEvent.createVariableRangeEvent(id));
-        });
+        ModSounds.initialize(
+                path -> {
+                    final Identifier id = Identifier.fromNamespaceAndPath(MagicCarpet.MOD_ID, path);
+                    return SOUNDS.register(path, () -> SoundEvent.createVariableRangeEvent(id));
+                });
         ModStats.initialize(id -> STATS.register(id.getPath(), () -> id));
         final var basic = entityType("basic_magic_carpet");
         final var advanced = entityType("advanced_magic_carpet");

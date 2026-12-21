@@ -2,8 +2,8 @@ package io.github.brainage04.magic_carpet.item.custom;
 
 import io.github.brainage04.magic_carpet.entity.custom.MagicCarpetEntity;
 import java.util.List;
-import net.minecraft.core.component.DataComponents;
 import java.util.function.Supplier;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;

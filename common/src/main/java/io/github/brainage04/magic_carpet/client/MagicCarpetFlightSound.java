@@ -25,10 +25,7 @@ public class MagicCarpetFlightSound extends AbstractTickableSoundInstance {
     private final MagicCarpetEntity carpet;
 
     public MagicCarpetFlightSound(final LocalPlayer rider, final MagicCarpetEntity carpet) {
-        super(
-                ModSounds.fly(),
-                carpet.getSoundSource(),
-                SoundInstance.createUnseededRandom());
+        super(ModSounds.fly(), carpet.getSoundSource(), SoundInstance.createUnseededRandom());
         this.rider = rider;
         this.carpet = carpet;
         this.looping = true;

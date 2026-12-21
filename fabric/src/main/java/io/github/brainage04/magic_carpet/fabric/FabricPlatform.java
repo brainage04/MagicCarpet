@@ -22,13 +22,14 @@ public final class FabricPlatform {
     public void register() {
         DynamicRegistries.registerSynced(CarpetTier.REGISTRY, CarpetTier.CODEC);
 
-        ModSounds.initialize(path -> {
-            final Identifier id = id(path);
-            return Registry.registerForHolder(
-                    BuiltInRegistries.SOUND_EVENT,
-                    id,
-                    SoundEvent.createVariableRangeEvent(id));
-        });
+        ModSounds.initialize(
+                path -> {
+                    final Identifier id = id(path);
+                    return Registry.registerForHolder(
+                            BuiltInRegistries.SOUND_EVENT,
+                            id,
+                            SoundEvent.createVariableRangeEvent(id));
+                });
         ModStats.initialize(id -> Registry.register(BuiltInRegistries.CUSTOM_STAT, id, id));
 
         final EntityType<MagicCarpetEntity> basic = entityType("basic_magic_carpet");

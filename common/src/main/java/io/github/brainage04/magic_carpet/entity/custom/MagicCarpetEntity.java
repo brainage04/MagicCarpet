@@ -142,8 +142,7 @@ public class MagicCarpetEntity extends VehicleEntity {
             itemStack.set(DataComponents.CUSTOM_NAME, this.getCustomName());
             if (this.dyeColor() != NO_DYE) {
                 itemStack.set(
-                        DataComponents.DYED_COLOR,
-                        new DyedItemColor(this.dyeColor() & RGB_MASK));
+                        DataComponents.DYED_COLOR, new DyedItemColor(this.dyeColor() & RGB_MASK));
             }
             this.spawnAtLocation(level, itemStack);
         }
@@ -355,9 +354,7 @@ public class MagicCarpetEntity extends VehicleEntity {
         if (this.getControllingPassenger() instanceof ServerPlayer serverPlayer) {
             final Vec3 moved = this.position().subtract(beforeMove);
             final int centimeters =
-                    (int)
-                            Math.round(
-                                    Math.hypot(moved.x, moved.z) * CENTIMETERS_PER_BLOCK);
+                    (int) Math.round(Math.hypot(moved.x, moved.z) * CENTIMETERS_PER_BLOCK);
             if (centimeters > 0) {
                 serverPlayer.awardStat(ModStats.flyOneCm(), centimeters);
             }

@@ -522,7 +522,8 @@ public final class MagicCarpetGameTests {
                             types[tier].create(helper.getLevel(), EntitySpawnReason.COMMAND);
             original.setPos(helper.absoluteVec(new Vec3(3.5, 3, 3.5)));
             original.setCustomName(Component.literal("Saved rug"));
-            original.applyDyeColor(new DyedItemColor(DyeColor.BLUE.getTextureDiffuseColor() & 0xFFFFFF));
+            original.applyDyeColor(
+                    new DyedItemColor(DyeColor.BLUE.getTextureDiffuseColor() & 0xFFFFFF));
             original.setDeltaMovement(0.2, 0.1, -0.3);
             final var output =
                     TagValueOutput.createWithContext(
@@ -965,7 +966,8 @@ public final class MagicCarpetGameTests {
                 flySoundId.equals(BuiltInRegistries.SOUND_EVENT.getKey(ModSounds.fly())),
                 "The Magic Carpet flight sound event must be registered");
         assertTrue(
-                ModStats.FLY_ONE_CM.equals(BuiltInRegistries.CUSTOM_STAT.getKey(ModStats.FLY_ONE_CM)),
+                ModStats.FLY_ONE_CM.equals(
+                        BuiltInRegistries.CUSTOM_STAT.getKey(ModStats.FLY_ONE_CM)),
                 "The Magic Carpet flight stat must be registered");
 
         final Item[] items = {ModItems.basic(), ModItems.advanced(), ModItems.legendary()};
@@ -991,7 +993,10 @@ public final class MagicCarpetGameTests {
                                 .orElseThrow(
                                         () ->
                                                 new AssertionError(
-                                                        "No dye recipe for " + item + " and " + dye));
+                                                        "No dye recipe for "
+                                                                + item
+                                                                + " and "
+                                                                + dye));
                 final ItemStack result = recipe.value().assemble(input);
                 assertTrue(
                         result.is(item)
