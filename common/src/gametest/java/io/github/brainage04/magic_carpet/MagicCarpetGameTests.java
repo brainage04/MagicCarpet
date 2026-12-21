@@ -449,53 +449,54 @@ public final class MagicCarpetGameTests {
         helper.setBlock(new BlockPos(3, 1, 3), Blocks.STONE);
         for (int tier = 0; tier < items.length; tier++) {
             for (boolean dyed : new boolean[] {false, true}) {
-            for (GameType mode : new GameType[] {GameType.SURVIVAL, GameType.CREATIVE}) {
-                final Player player = helper.makeMockPlayer(mode);
-                mode.updatePlayerAbilities(player.getAbilities());
-                player.setPos(helper.absoluteVec(new Vec3(3.5, 3, 3.5)));
-                player.setXRot(90);
-                final ItemStack held = new ItemStack(items[tier], 2);
-                held.set(DataComponents.CUSTOM_NAME, Component.literal("Flying rug"));
-                if (dyed) {
-                    held.set(
-                            DataComponents.DYED_COLOR,
-                            new DyedItemColor(DyeColor.RED.getTextureDiffuseColor() & 0xFFFFFF));
+                for (GameType mode : new GameType[] {GameType.SURVIVAL, GameType.CREATIVE}) {
+                    final Player player = helper.makeMockPlayer(mode);
+                    mode.updatePlayerAbilities(player.getAbilities());
+                    player.setPos(helper.absoluteVec(new Vec3(3.5, 3, 3.5)));
+                    player.setXRot(90);
+                    final ItemStack held = new ItemStack(items[tier], 2);
+                    held.set(DataComponents.CUSTOM_NAME, Component.literal("Flying rug"));
+                    if (dyed) {
+                        held.set(
+                                DataComponents.DYED_COLOR,
+                                new DyedItemColor(
+                                        DyeColor.RED.getTextureDiffuseColor() & 0xFFFFFF));
+                    }
+                    player.setItemInHand(InteractionHand.MAIN_HAND, held);
+                    assertTrue(
+                            items[tier].use(helper.getLevel(), player, InteractionHand.MAIN_HAND)
+                                    == InteractionResult.SUCCESS,
+                            "Carpet placement must succeed in " + mode);
+                    final var placed =
+                            helper.getLevel()
+                                    .getEntitiesOfClass(
+                                            MagicCarpetEntity.class,
+                                            helper.absoluteAABB(
+                                                    new net.minecraft.world.phys.AABB(
+                                                            2, 2, 2, 5, 3, 5)));
+                    assertTrue(
+                            placed.size() == 1 && placed.getFirst().getType() == types[tier],
+                            "Placement must spawn the matching tier once");
+                    assertTrue(
+                            Component.literal("Flying rug")
+                                    .equals(placed.getFirst().getCustomName()),
+                            "Placement must preserve the item's name");
+                    final int expectedColor =
+                            dyed ? ARGB.opaque(DyeColor.RED.getTextureDiffuseColor()) : 0;
+                    assertTrue(
+                            placed.getFirst().dyeColor() == expectedColor,
+                            "Placement must preserve the carpet's dye presence");
+                    assertTrue(
+                            placed.getFirst().renderColor() == (dyed ? expectedColor : 0xFFFFFFFF),
+                            "The placed carpet must render in its dye colour or undyed white");
+                    assertNear(
+                            mode == GameType.CREATIVE ? 2 : 1,
+                            held.getCount(),
+                            0,
+                            "Placement consumption");
+                    placed.getFirst().discard();
+                    player.discard();
                 }
-                player.setItemInHand(InteractionHand.MAIN_HAND, held);
-                assertTrue(
-                        items[tier].use(helper.getLevel(), player, InteractionHand.MAIN_HAND)
-                                == InteractionResult.SUCCESS,
-                        "Carpet placement must succeed in " + mode);
-                final var placed =
-                        helper.getLevel()
-                                .getEntitiesOfClass(
-                                        MagicCarpetEntity.class,
-                                        helper.absoluteAABB(
-                                                new net.minecraft.world.phys.AABB(
-                                                        2, 2, 2, 5, 3, 5)));
-                assertTrue(
-                        placed.size() == 1 && placed.getFirst().getType() == types[tier],
-                        "Placement must spawn the matching tier once");
-                assertTrue(
-                        Component.literal("Flying rug").equals(placed.getFirst().getCustomName()),
-                        "Placement must preserve the item's name");
-                final int expectedColor =
-                        dyed ? ARGB.opaque(DyeColor.RED.getTextureDiffuseColor()) : 0;
-                assertTrue(
-                        placed.getFirst().dyeColor() == expectedColor,
-                        "Placement must preserve the carpet's dye presence");
-                assertTrue(
-                        placed.getFirst().renderColor()
-                                == (dyed ? expectedColor : 0xFFFFFFFF),
-                        "The placed carpet must render in its dye colour or undyed white");
-                assertNear(
-                        mode == GameType.CREATIVE ? 2 : 1,
-                        held.getCount(),
-                        0,
-                        "Placement consumption");
-                placed.getFirst().discard();
-                player.discard();
-            }
             }
         }
         final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
@@ -523,62 +524,61 @@ public final class MagicCarpetGameTests {
         final Item[] items = {ModItems.basic(), ModItems.advanced(), ModItems.legendary()};
         for (int tier = 0; tier < types.length; tier++) {
             for (boolean dyed : new boolean[] {false, true}) {
-            final MagicCarpetEntity original =
-                    (MagicCarpetEntity)
-                            types[tier].create(helper.getLevel(), EntitySpawnReason.COMMAND);
-            original.setPos(helper.absoluteVec(new Vec3(3.5, 3, 3.5)));
-            original.setCustomName(Component.literal("Saved rug"));
-            if (dyed) {
-                original.applyDyeColor(
-                        new DyedItemColor(DyeColor.BLUE.getTextureDiffuseColor() & 0xFFFFFF));
-            }
-            original.setDeltaMovement(0.2, 0.1, -0.3);
-            final var output =
-                    TagValueOutput.createWithContext(
-                            ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
-            assertTrue(original.save(output), "Carpet must be saved");
-            final MagicCarpetEntity restored =
-                    (MagicCarpetEntity)
-                            types[tier].create(helper.getLevel(), EntitySpawnReason.LOAD);
-            restored.load(
-                    TagValueInput.create(
-                            ProblemReporter.DISCARDING,
-                            helper.getLevel().registryAccess(),
-                            output.buildResult()));
-            assertTrue(
-                    original.position().equals(restored.position()),
-                    "Position must survive reload");
-            assertTrue(
-                    original.getDeltaMovement().equals(restored.getDeltaMovement()),
-                    "Coasting motion must survive reload");
-            assertTrue(
-                    original.getCustomName().equals(restored.getCustomName()),
-                    "Name must survive reload");
-            final int expectedColor =
-                    dyed ? ARGB.opaque(DyeColor.BLUE.getTextureDiffuseColor()) : 0;
-            assertTrue(
-                    restored.dyeColor() == expectedColor,
-                    "Dye presence must survive reload");
-            restored.hurtServer(helper.getLevel(), restored.damageSources().generic(), 5);
-            assertTrue(restored.isRemoved(), "Enough damage must destroy the carpet");
-            final var drops =
-                    helper.getLevel()
-                            .getEntitiesOfClass(
-                                    ItemEntity.class, restored.getBoundingBox().inflate(2));
-            assertTrue(
-                    drops.size() == 1
-                            && drops.getFirst().getItem().is(items[tier])
-                            && drops.getFirst().getItem().getCount() == 1,
-                    "Breaking a carpet must drop exactly its own tier");
-            assertTrue(
-                    Component.literal("Saved rug")
-                            .equals(drops.getFirst().getItem().get(DataComponents.CUSTOM_NAME)),
-                    "Dropped item must keep the carpet's name");
-            assertTrue(
-                    DyedItemColor.getOrDefault(drops.getFirst().getItem(), 0) == expectedColor,
-                    "Dropped item must keep the carpet's dye presence");
-            drops.getFirst().discard();
-            original.discard();
+                final MagicCarpetEntity original =
+                        (MagicCarpetEntity)
+                                types[tier].create(helper.getLevel(), EntitySpawnReason.COMMAND);
+                original.setPos(helper.absoluteVec(new Vec3(3.5, 3, 3.5)));
+                original.setCustomName(Component.literal("Saved rug"));
+                if (dyed) {
+                    original.applyDyeColor(
+                            new DyedItemColor(DyeColor.BLUE.getTextureDiffuseColor() & 0xFFFFFF));
+                }
+                original.setDeltaMovement(0.2, 0.1, -0.3);
+                final var output =
+                        TagValueOutput.createWithContext(
+                                ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+                assertTrue(original.save(output), "Carpet must be saved");
+                final MagicCarpetEntity restored =
+                        (MagicCarpetEntity)
+                                types[tier].create(helper.getLevel(), EntitySpawnReason.LOAD);
+                restored.load(
+                        TagValueInput.create(
+                                ProblemReporter.DISCARDING,
+                                helper.getLevel().registryAccess(),
+                                output.buildResult()));
+                assertTrue(
+                        original.position().equals(restored.position()),
+                        "Position must survive reload");
+                assertTrue(
+                        original.getDeltaMovement().equals(restored.getDeltaMovement()),
+                        "Coasting motion must survive reload");
+                assertTrue(
+                        original.getCustomName().equals(restored.getCustomName()),
+                        "Name must survive reload");
+                final int expectedColor =
+                        dyed ? ARGB.opaque(DyeColor.BLUE.getTextureDiffuseColor()) : 0;
+                assertTrue(
+                        restored.dyeColor() == expectedColor, "Dye presence must survive reload");
+                restored.hurtServer(helper.getLevel(), restored.damageSources().generic(), 5);
+                assertTrue(restored.isRemoved(), "Enough damage must destroy the carpet");
+                final var drops =
+                        helper.getLevel()
+                                .getEntitiesOfClass(
+                                        ItemEntity.class, restored.getBoundingBox().inflate(2));
+                assertTrue(
+                        drops.size() == 1
+                                && drops.getFirst().getItem().is(items[tier])
+                                && drops.getFirst().getItem().getCount() == 1,
+                        "Breaking a carpet must drop exactly its own tier");
+                assertTrue(
+                        Component.literal("Saved rug")
+                                .equals(drops.getFirst().getItem().get(DataComponents.CUSTOM_NAME)),
+                        "Dropped item must keep the carpet's name");
+                assertTrue(
+                        DyedItemColor.getOrDefault(drops.getFirst().getItem(), 0) == expectedColor,
+                        "Dropped item must keep the carpet's dye presence");
+                drops.getFirst().discard();
+                original.discard();
             }
         }
         helper.succeed();
