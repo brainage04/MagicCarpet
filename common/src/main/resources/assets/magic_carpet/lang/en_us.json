@@ -5,5 +5,7 @@
   "entity.magic_carpet.basic_magic_carpet": "Basic Magic Carpet",
   "entity.magic_carpet.advanced_magic_carpet": "Advanced Magic Carpet",
   "entity.magic_carpet.legendary_magic_carpet": "Legendary Magic Carpet",
-  "itemGroup.magic_carpet.main_group": "Magic Carpet"
+  "itemGroup.magic_carpet.main_group": "Magic Carpet",
+  "subtitles.magic_carpet.fly": "Magic Carpet whooshes",
+  "stat.magic_carpet.fly_one_cm": "Distance Flown on Magic Carpet"
 }

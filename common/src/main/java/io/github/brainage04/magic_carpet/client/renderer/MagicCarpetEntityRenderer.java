@@ -93,7 +93,7 @@ public class MagicCarpetEntityRenderer
         matrices.rotateDegrees(Axis.ZP, state.roll);
 
         final MagicCarpetEntityModel model = this.models[state.shape];
-        submitBody(queue, matrices, model, state, this.renderType, state.lightCoords, -1);
+        submitBody(queue, matrices, model, state, this.renderType, state.lightCoords, state.color);
         submitBodyOutline(queue, matrices, model, state, this.renderType);
         queue.submitModel(
                 model,
@@ -102,6 +102,8 @@ public class MagicCarpetEntityRenderer
                 this.renderType,
                 state.lightCoords,
                 OverlayTexture.NO_OVERLAY,
+                state.color,
+                null,
                 state.outlineColor);
         if (state.glow) {
             submitBody(
@@ -111,7 +113,7 @@ public class MagicCarpetEntityRenderer
                     state,
                     this.emissiveRenderType,
                     LightCoordsUtil.FULL_BRIGHT,
-                    -1);
+                    state.color);
             queue.submitModel(
                     model,
                     state,
@@ -119,6 +121,8 @@ public class MagicCarpetEntityRenderer
                     this.emissiveRenderType,
                     LightCoordsUtil.FULL_BRIGHT,
                     OverlayTexture.NO_OVERLAY,
+                    state.color,
+                    null,
                     state.outlineColor);
         }
 
@@ -190,5 +194,6 @@ public class MagicCarpetEntityRenderer
         final CarpetTier.Model model = entity.tier().model();
         state.shape = shape(model);
         state.glow = model.glow();
+        state.color = entity.renderColor();
     }
 }

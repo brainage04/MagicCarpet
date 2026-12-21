@@ -78,4 +78,9 @@ public class MagicCarpetGameTest {
     public void landingPlaysNoFallSound(final GameTestHelper helper) {
         MagicCarpetGameTests.landingPlaysNoFallSound(helper);
     }
+
+    @GameTest
+    public void vanillaSystems(final GameTestHelper helper) {
+        MagicCarpetGameTests.vanillaSystems(helper);
+    }
 }

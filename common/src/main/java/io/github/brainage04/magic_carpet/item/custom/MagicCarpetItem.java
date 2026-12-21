@@ -2,6 +2,7 @@ package io.github.brainage04.magic_carpet.item.custom;
 
 import io.github.brainage04.magic_carpet.entity.custom.MagicCarpetEntity;
 import java.util.List;
+import net.minecraft.core.component.DataComponents;
 import java.util.function.Supplier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
@@ -99,6 +100,7 @@ public class MagicCarpetItem extends Item {
         if (world instanceof ServerLevel serverWorld) {
             EntityType.createDefaultStackConfig(serverWorld, stack, player).apply(entity);
         }
+        entity.applyDyeColor(stack.get(DataComponents.DYED_COLOR));
 
         return entity;
     }

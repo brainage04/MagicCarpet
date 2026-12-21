@@ -1,0 +1,11 @@
+{
+  "entity.magic_carpet.fly": {
+    "subtitle": "subtitles.magic_carpet.fly",
+    "sounds": [
+      {
+        "name": "minecraft:item.elytra.flying",
+        "type": "event"
+      }
+    ]
+  }
+}

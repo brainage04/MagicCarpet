@@ -1,0 +1,49 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_basic_magic_carpet": {
+      "conditions": {
+        "items": "magic_carpet:basic_magic_carpet"
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_blaze_rod": {
+      "conditions": {
+        "items": "minecraft:blaze_rod"
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_breeze_rod": {
+      "conditions": {
+        "items": "minecraft:breeze_rod"
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_gold_block": {
+      "conditions": {
+        "items": "minecraft:gold_block"
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "magic_carpet:advanced_magic_carpet"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_blaze_rod",
+      "has_breeze_rod",
+      "has_gold_block",
+      "has_basic_magic_carpet"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "magic_carpet:advanced_magic_carpet"
+    ]
+  }
+}

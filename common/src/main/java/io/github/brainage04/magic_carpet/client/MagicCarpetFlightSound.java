@@ -1,11 +1,11 @@
 package io.github.brainage04.magic_carpet.client;
 
 import io.github.brainage04.magic_carpet.entity.custom.MagicCarpetEntity;
+import io.github.brainage04.magic_carpet.sound.ModSounds;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,7 +26,7 @@ public class MagicCarpetFlightSound extends AbstractTickableSoundInstance {
 
     public MagicCarpetFlightSound(final LocalPlayer rider, final MagicCarpetEntity carpet) {
         super(
-                SoundEvents.ELYTRA_FLYING,
+                ModSounds.fly(),
                 carpet.getSoundSource(),
                 SoundInstance.createUnseededRandom());
         this.rider = rider;

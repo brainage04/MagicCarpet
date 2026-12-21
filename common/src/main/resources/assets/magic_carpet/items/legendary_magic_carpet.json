@@ -1,6 +1,12 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "magic_carpet:item/legendary_magic_carpet"
+    "model": "magic_carpet:item/legendary_magic_carpet",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": 16777215
+      }
+    ]
   }
 }

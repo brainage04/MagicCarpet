@@ -14,6 +14,7 @@ public class MagicCarpetEntityRenderState extends EntityRenderState {
 
     public int shape;
     public boolean glow;
+    public int color;
 
     public final MagicCarpetPose pose = new MagicCarpetPose();
 }

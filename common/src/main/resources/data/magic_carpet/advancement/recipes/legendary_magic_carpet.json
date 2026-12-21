@@ -1,0 +1,56 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_advanced_magic_carpet": {
+      "conditions": {
+        "items": "magic_carpet:advanced_magic_carpet"
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_diamond_block": {
+      "conditions": {
+        "items": "minecraft:diamond_block"
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_dragon_breath": {
+      "conditions": {
+        "items": "minecraft:dragon_breath"
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_nether_star": {
+      "conditions": {
+        "items": "minecraft:nether_star"
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_shulker_shell": {
+      "conditions": {
+        "items": "minecraft:shulker_shell"
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "magic_carpet:legendary_magic_carpet"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_dragon_breath",
+      "has_nether_star",
+      "has_diamond_block",
+      "has_advanced_magic_carpet",
+      "has_shulker_shell"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "magic_carpet:legendary_magic_carpet"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_dye",
+  "dye": "#minecraft:dyes",
+  "target": "magic_carpet:advanced_magic_carpet",
+  "result": {
+    "id": "magic_carpet:advanced_magic_carpet"
+  }
+}

@@ -82,5 +82,9 @@ public final class MagicCarpetNeoForgeGameTest {
                 BuiltInRegistries.TEST_FUNCTION.key(),
                 Identifier.fromNamespaceAndPath(MagicCarpet.MOD_ID, "landing_plays_no_fall_sound"),
                 () -> MagicCarpetGameTests::landingPlaysNoFallSound);
+        event.register(
+                BuiltInRegistries.TEST_FUNCTION.key(),
+                Identifier.fromNamespaceAndPath(MagicCarpet.MOD_ID, "vanilla_systems"),
+                () -> MagicCarpetGameTests::vanillaSystems);
     }
 }

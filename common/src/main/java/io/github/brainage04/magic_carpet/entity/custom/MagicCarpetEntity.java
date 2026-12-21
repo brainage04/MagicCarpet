@@ -1,9 +1,16 @@
 package io.github.brainage04.magic_carpet.entity.custom;
 
+import io.github.brainage04.magic_carpet.stats.ModStats;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.WeightedList;
@@ -23,14 +30,23 @@ import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public class MagicCarpetEntity extends VehicleEntity {
+    private static final EntityDataAccessor<Integer> DATA_DYE_COLOR =
+            SynchedEntityData.defineId(MagicCarpetEntity.class, EntityDataSerializers.INT);
+    private static final int NO_DYE = 0;
+    private static final int OPAQUE_WHITE = 0xFFFFFFFF;
+    private static final int RGB_MASK = 0xFFFFFF;
+    private static final double CENTIMETERS_PER_BLOCK = 100.0;
     private static final double REST_SPEED_SQR = 1.0E-6;
 
     private static final double HALF_LENGTH = 1.0;
@@ -97,6 +113,40 @@ public class MagicCarpetEntity extends VehicleEntity {
     @Override
     protected Item getDropItem() {
         return this.tier().dropItem();
+    }
+
+    @Override
+    protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+        super.defineSynchedData(entityData);
+        entityData.define(DATA_DYE_COLOR, NO_DYE);
+    }
+
+    public void applyDyeColor(@Nullable final DyedItemColor color) {
+        this.entityData.set(DATA_DYE_COLOR, color == null ? NO_DYE : ARGB.opaque(color.rgb()));
+    }
+
+    public int dyeColor() {
+        return this.entityData.get(DATA_DYE_COLOR);
+    }
+
+    public int renderColor() {
+        final int color = this.dyeColor();
+        return color == NO_DYE ? OPAQUE_WHITE : color;
+    }
+
+    @Override
+    public void destroy(final ServerLevel level, final Item dropItem) {
+        this.kill(level);
+        if (level.getGameRules().get(GameRules.ENTITY_DROPS)) {
+            final ItemStack itemStack = new ItemStack(dropItem);
+            itemStack.set(DataComponents.CUSTOM_NAME, this.getCustomName());
+            if (this.dyeColor() != NO_DYE) {
+                itemStack.set(
+                        DataComponents.DYED_COLOR,
+                        new DyedItemColor(this.dyeColor() & RGB_MASK));
+            }
+            this.spawnAtLocation(level, itemStack);
+        }
     }
 
     @Override
@@ -194,10 +244,16 @@ public class MagicCarpetEntity extends VehicleEntity {
     }
 
     @Override
-    protected void readAdditionalSaveData(final ValueInput view) {}
+    protected void readAdditionalSaveData(final ValueInput view) {
+        this.entityData.set(DATA_DYE_COLOR, view.getIntOr("DyeColor", NO_DYE));
+    }
 
     @Override
-    protected void addAdditionalSaveData(final ValueOutput view) {}
+    protected void addAdditionalSaveData(final ValueOutput view) {
+        if (this.dyeColor() != NO_DYE) {
+            view.putInt("DyeColor", this.dyeColor());
+        }
+    }
 
     @Override
     public boolean isNoGravity() {
@@ -294,7 +350,18 @@ public class MagicCarpetEntity extends VehicleEntity {
         this.setDeltaMovement(
                 CarpetMotion.smoothVelocity(
                         currentVelocity, targetVelocity, this.tier().accelerationTime()));
+        final Vec3 beforeMove = this.position();
         this.move(MoverType.PLAYER, this.getDeltaMovement());
+        if (this.getControllingPassenger() instanceof ServerPlayer serverPlayer) {
+            final Vec3 moved = this.position().subtract(beforeMove);
+            final int centimeters =
+                    (int)
+                            Math.round(
+                                    Math.hypot(moved.x, moved.z) * CENTIMETERS_PER_BLOCK);
+            if (centimeters > 0) {
+                serverPlayer.awardStat(ModStats.flyOneCm(), centimeters);
+            }
+        }
     }
 
     private void updateAnimationSpeed(final Vec3 movement) {
