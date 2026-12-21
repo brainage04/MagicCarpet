@@ -3,13 +3,21 @@
   "criteria": {
     "has_dyes": {
       "conditions": {
-        "items": "#minecraft:dyes"
+        "items": [
+          {
+            "items": "#minecraft:dyes"
+          }
+        ]
       },
       "trigger": "minecraft:inventory_changed"
     },
     "has_legendary_magic_carpet": {
       "conditions": {
-        "items": "magic_carpet:legendary_magic_carpet"
+        "items": [
+          {
+            "items": "magic_carpet:legendary_magic_carpet"
+          }
+        ]
       },
       "trigger": "minecraft:inventory_changed"
     },

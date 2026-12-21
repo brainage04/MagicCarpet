@@ -18,6 +18,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NewDatapackRegistryEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 public final class NeoForgePlatform {
     private static final DeferredRegister<EntityType<?>> ENTITIES =
@@ -48,6 +49,13 @@ public final class NeoForgePlatform {
         ITEMS.register(modBus);
         SOUNDS.register(modBus);
         STATS.register(modBus);
+        modBus.addListener(
+                RegisterEvent.class,
+                event -> {
+                    if (Registries.CUSTOM_STAT.equals(event.getRegistryKey())) {
+                        ModStats.registerFormatter();
+                    }
+                });
         modBus.addListener(NeoForgePlatform::addTierRegistry);
     }
 

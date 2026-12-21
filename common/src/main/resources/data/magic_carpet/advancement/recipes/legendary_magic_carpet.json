@@ -3,31 +3,51 @@
   "criteria": {
     "has_advanced_magic_carpet": {
       "conditions": {
-        "items": "magic_carpet:advanced_magic_carpet"
+        "items": [
+          {
+            "items": "magic_carpet:advanced_magic_carpet"
+          }
+        ]
       },
       "trigger": "minecraft:inventory_changed"
     },
     "has_diamond_block": {
       "conditions": {
-        "items": "minecraft:diamond_block"
+        "items": [
+          {
+            "items": "minecraft:diamond_block"
+          }
+        ]
       },
       "trigger": "minecraft:inventory_changed"
     },
     "has_dragon_breath": {
       "conditions": {
-        "items": "minecraft:dragon_breath"
+        "items": [
+          {
+            "items": "minecraft:dragon_breath"
+          }
+        ]
       },
       "trigger": "minecraft:inventory_changed"
     },
     "has_nether_star": {
       "conditions": {
-        "items": "minecraft:nether_star"
+        "items": [
+          {
+            "items": "minecraft:nether_star"
+          }
+        ]
       },
       "trigger": "minecraft:inventory_changed"
     },
     "has_shulker_shell": {
       "conditions": {
-        "items": "minecraft:shulker_shell"
+        "items": [
+          {
+            "items": "minecraft:shulker_shell"
+          }
+        ]
       },
       "trigger": "minecraft:inventory_changed"
     },

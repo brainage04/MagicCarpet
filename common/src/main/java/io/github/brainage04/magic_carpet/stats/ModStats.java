@@ -21,6 +21,9 @@ public final class ModStats {
         }
         initialized = true;
         registrar.accept(FLY_ONE_CM);
+    }
+
+    public static void registerFormatter() {
         Stats.CUSTOM.get(FLY_ONE_CM, StatFormatter.DISTANCE);
     }
 

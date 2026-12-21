@@ -31,6 +31,7 @@ public final class FabricPlatform {
                             SoundEvent.createVariableRangeEvent(id));
                 });
         ModStats.initialize(id -> Registry.register(BuiltInRegistries.CUSTOM_STAT, id, id));
+        ModStats.registerFormatter();
 
         final EntityType<MagicCarpetEntity> basic = entityType("basic_magic_carpet");
         final EntityType<MagicCarpetEntity> advanced = entityType("advanced_magic_carpet");
