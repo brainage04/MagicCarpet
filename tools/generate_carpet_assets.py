@@ -93,6 +93,14 @@ def noise(x, z):
 
 DESIGN_W, DESIGN_L = 24 * SCALE, 32 * SCALE
 
+# The dark outlines of the big gem and of the two small end gems, in art pixels from each gem's centre.
+# One pixel of field separates them.
+MEDALLION_OUTLINE = 11
+END_GEM_OUTLINE = 5
+END_GEM_ROWS = (14.5, DESIGN_L - 1 - 14.5)
+if (DESIGN_L - 1) / 2 - END_GEM_ROWS[0] - MEDALLION_OUTLINE - END_GEM_OUTLINE != 1:
+    raise SystemExit("one pixel of field must separate the big gem's outline from the end gems' outlines")
+
 
 def design(p, x, z):
     """Colour of the carpet's top surface at art pixel (x, z)."""
@@ -128,15 +136,15 @@ def design(p, x, z):
         return p["dark"]
     if d <= 9:
         return p["accent2"] if (x + z) % 2 else field(p, x, z)
-    if 11 <= d <= 12:
+    if d < MEDALLION_OUTLINE:
         return p["trim"]
-    if d == 13:
+    if d == MEDALLION_OUTLINE:
         return p["dark"]
     if (dx <= 0.5 or dz <= 0.5) and 14 <= d <= 19 and int(d) % 2 == 0:
         return p["trim"]
 
     # end motifs: a small diamond flanked by sparkles
-    for mz in (14.5, DESIGN_L - 1 - 14.5):
+    for mz in END_GEM_ROWS:
         md = abs(x - cx) + abs(z - mz)
         if md <= 1:
             return p["highlight"]
@@ -144,7 +152,7 @@ def design(p, x, z):
             return p["accent"]
         if md <= 4:
             return p["trim"]
-        if md <= 5:
+        if md <= END_GEM_OUTLINE:
             return p["dark"]
         for sx in (cx - 11, cx + 11):
             if (abs(x - sx) <= 0.5 and abs(z - mz) <= 2.5) or (abs(z - mz) <= 0.5 and abs(x - sx) <= 2.5):
