@@ -95,6 +95,7 @@ public class MagicCarpetItem extends Item {
             return null;
         }
         entity.setPos(hitResult.getLocation());
+        entity.setYRot(player.getYRot());
 
         if (world instanceof ServerLevel serverWorld) {
             EntityType.createDefaultStackConfig(serverWorld, stack, player).apply(entity);

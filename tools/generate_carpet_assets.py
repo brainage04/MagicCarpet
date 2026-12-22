@@ -42,6 +42,8 @@ PALETTES = {
         "cord": "plain",
         "edge": [rgb("#4f0b1b"), rgb("#5a0e1f")],
         "edge_line": rgb("#300c1a"),
+        "tassel": [rgb("#e8b344"), rgb("#a1671e")],
+        "tassel_tip": rgb("#ffe590"),
     },
     "advanced": {
         "dark": rgb("#0c1426"),
@@ -91,6 +93,68 @@ def noise(x, z):
 
 DESIGN_W, DESIGN_L = 24 * SCALE, 32 * SCALE
 
+# The dotted inner border sits this many rings inside the raised edge, so it lands on edge 10. A motif
+# pixel at edge 11 is the last one the border can cut, so the motifs stay at edge 12 or further in.
+BORDER_RING = 6
+MOTIF_MARGIN = BORDER_RING + 4 + 2
+
+# Black outlines of the big central gem and of the two small end gems, counted as diamond rings outward from each
+# gem's centre. The big gem's outline is one ring in from where it touched the small gems' (12), so one clear pixel
+# separates them.
+MEDALLION_BORDER = 11
+END_GEM_BORDER = 4
+END_GEM_ROWS = (15.5, DESIGN_L - 1 - 15.5)
+
+
+def fold(x, z):
+    """The art pixel (x, z) folded into the design's near-front-left quarter.
+
+    Everything inside the dotted inner border is drawn from folded coordinates wherever it would
+    otherwise depend on parity or on a hash, so the field is mirror-symmetric in both axes.
+    """
+    return min(x, DESIGN_W - 1 - x), min(z, DESIGN_L - 1 - z)
+
+
+def motif(p, x, z):
+    """Colour of the top surface's decoration at art pixel (x, z), or None where the field shows."""
+    cx, cz = (DESIGN_W - 1) / 2, (DESIGN_L - 1) / 2
+    qx, qz = fold(x, z)
+    dx, dz = abs(x - cx), abs(z - cz)
+
+    # central medallion: nested diamonds
+    d = dx + dz
+    if d <= 2:
+        return p["highlight"]
+    if d <= 4:
+        return p["accent"]
+    if d <= 6:
+        return p["trim"]
+    if d == 7:
+        return p["dark"]
+    if d <= 9:
+        return p["accent2"] if (qx + qz) % 2 else None
+    if d < MEDALLION_BORDER:
+        return p["trim"]
+    if d == MEDALLION_BORDER:
+        return p["dark"]
+
+    # end motifs: a small diamond flanked by pluses
+    for mz in END_GEM_ROWS:
+        md = abs(x - cx) + abs(z - mz)
+        if md <= 1:
+            return p["highlight"]
+        if md <= 2:
+            return p["accent"]
+        if md <= 3:
+            return p["trim"]
+        if md <= END_GEM_BORDER:
+            return p["dark"]
+        for sx in (cx - 9, cx + 9):
+            if (abs(x - sx) <= 0.5 and abs(z - mz) <= 2.5) or (abs(z - mz) <= 0.5 and abs(x - sx) <= 2.5):
+                return p["accent"] if abs(x - sx) + abs(z - mz) <= 1 else p["trim"]
+
+    return None
+
 
 def design(p, x, z):
     """Colour of the carpet's top surface at art pixel (x, z)."""
@@ -103,64 +167,68 @@ def design(p, x, z):
 
     # border band just inside the raised edge
     ring = edge - 4
-    along = x if min(z, DESIGN_L - 1 - z) - 4 == ring else z
+    on_front_or_back = min(z, DESIGN_L - 1 - z) - 4 == ring
+    along = x if on_front_or_back else z
     if ring == 0 or ring == 3:
         return p["dark"]
     if ring in (1, 2):
         return p["dark"] if along % 4 == 0 else p["trim"]
-    if ring == 6:
-        return p["trim_shade"] if along % 2 == 0 else field(p, x, z)
+    if ring == BORDER_RING:
+        # dots counted from the nearer end of the side, so both ends of it start on a dot
+        qx, qz = fold(x, z)
+        dot = qx if on_front_or_back else qz
+        return p["trim_shade"] if dot % 2 == 0 else field(p, x, z)
 
+    colour = motif(p, x, z)
+    return field(p, x, z) if colour is None else colour
+
+
+def check_design(tier):
+    """Fails when a motif pixel reaches the dotted inner border, which cuts the motif off."""
+    p = PALETTES[tier]
+    clipped = [
+        (x, z)
+        for z in range(DESIGN_L)
+        for x in range(DESIGN_W)
+        if min(x, DESIGN_W - 1 - x, z, DESIGN_L - 1 - z) < MOTIF_MARGIN and motif(p, x, z) is not None
+    ]
+    if clipped:
+        raise SystemExit(
+            f"{tier}: {len(clipped)} motif pixels reach the dotted inner border, e.g. {clipped[:8]}"
+        )
+
+
+def check_gem_gap(tier):
+    """Fails when the big gem's black outline touches a small gem's black outline, diagonals included."""
+    p = PALETTES[tier]
     cx, cz = (DESIGN_W - 1) / 2, (DESIGN_L - 1) / 2
-    dx, dz = abs(x - cx), abs(z - cz)
-
-    # central medallion: nested diamonds with dotted rays
-    d = dx + dz
-    if d <= 2:
-        return p["highlight"]
-    if d <= 4:
-        return p["accent"]
-    if d <= 6:
-        return p["trim"]
-    if d <= 7:
-        return p["dark"]
-    if d <= 9:
-        return p["accent2"] if (x + z) % 2 else field(p, x, z)
-    if 11 <= d <= 12:
-        return p["trim"]
-    if d == 13:
-        return p["dark"]
-    if (dx <= 0.5 or dz <= 0.5) and 14 <= d <= 19 and int(d) % 2 == 0:
-        return p["trim"]
-
-    # end motifs: a small diamond flanked by sparkles
-    for mz in (14.5, DESIGN_L - 1 - 14.5):
-        md = abs(x - cx) + abs(z - mz)
-        if md <= 1:
-            return p["highlight"]
-        if md <= 3:
-            return p["accent"]
-        if md <= 4:
-            return p["trim"]
-        if md <= 5:
-            return p["dark"]
-        for sx in (cx - 11, cx + 11):
-            if (abs(x - sx) <= 0.5 and abs(z - mz) <= 2.5) or (abs(z - mz) <= 0.5 and abs(x - sx) <= 2.5):
-                return p["accent"] if abs(x - sx) + abs(z - mz) <= 1 else p["trim"]
-
-    # scattered sparkles between the motifs
-    for sx, sz in ((cx - 12, cz - 7), (cx + 12, cz + 7), (cx + 12, cz - 7), (cx - 12, cz + 7)):
-        if abs(x - sx) + abs(z - sz) <= 0.5:
-            return p["accent"]
-
-    return field(p, x, z)
+    dark = {
+        (x, z) for z in range(DESIGN_L) for x in range(DESIGN_W) if motif(p, x, z) == p["dark"]
+    }
+    seen = set()
+    for start in sorted(dark):
+        if start in seen:
+            continue
+        group, todo = set(), [start]
+        while todo:
+            x, z = todo.pop()
+            if (x, z) in group:
+                continue
+            group.add((x, z))
+            todo += [(x + i, z + j) for i in (-1, 0, 1) for j in (-1, 0, 1) if (x + i, z + j) in dark]
+        seen |= group
+        big = any(abs(x - cx) + abs(z - cz) <= MEDALLION_BORDER for x, z in group)
+        small = any(abs(x - cx) + abs(z - mz) <= END_GEM_BORDER for x, z in group for mz in END_GEM_ROWS)
+        if big and small:
+            raise SystemExit(f"{tier}: the big gem's black outline touches a small gem's, e.g. at {min(group)}")
 
 
 def field(p, x, z):
     # a faint horizontal weave
     variants = p["field"]
-    base = (noise(x // 2, z) % len(variants))
-    if z % 4 == 0:
+    qx, qz = fold(x, z)
+    base = (noise(qx // 2, qz) % len(variants))
+    if qz % 4 == 0:
         base = max(0, base - 3)
     return variants[base]
 
@@ -216,6 +284,7 @@ def cord(p, along, across, width):
 
 
 def paint(tier):
+    """Paints every optional part for every tier, because a datapack can turn tassels and curls on for any of them."""
     p = PALETTES[tier]
     tex = Texture()
 
@@ -239,31 +308,29 @@ def paint(tier):
     tex.box(56, 40, 16, 1, 4, up=lambda x, z: design(p, 8 + x, z),
             sides=lambda col, row: p["dark"] if row == 0 else p["field"][0])
 
-    if TASSELS[tier]:
-        # 1x1x3 at (44, 40): striped cord with pale tips on the end faces
-        def tassel_side(col, row):
-            # WEST [0,6) NORTH [6,8) EAST [8,14) SOUTH [14,16) art pixels
-            if 6 <= col < 8 or col >= 14:
-                return p["tassel_tip"]
-            return p["tassel"][(col // 2) % 2]
+    # 1x1x3 at (44, 40): striped cord with pale tips on the end faces
+    def tassel_side(col, row):
+        # WEST [0,6) NORTH [6,8) EAST [8,14) SOUTH [14,16) art pixels
+        if 6 <= col < 8 or col >= 14:
+            return p["tassel_tip"]
+        return p["tassel"][(col // 2) % 2]
 
-        tex.box(44, 40, 1, 1, 3, up=lambda x, z: p["tassel"][(z // 2) % 2], sides=tassel_side)
+    tex.box(44, 40, 1, 1, 3, up=lambda x, z: p["tassel"][(z // 2) % 2], sides=tassel_side)
 
-    if CURLS[tier]:
-        # corner flap 4x1x3 at (68, 0) shows the left front corner behind the roll (the roll covers
-        # the front 1 texture unit so the two never share a plane); the right flap is mirrored
-        def flap(x, z):
-            dz = z + 2
-            if x < 4 or dz < 4:
-                return cord(p, dz if x < 4 else x, min(x, dz), 4)
-            return design(p, x, dz)
+    # corner flap 4x1x3 at (68, 0) shows the left front corner behind the roll (the roll covers
+    # the front 1 texture unit so the two never share a plane). The right flap is mirrored
+    def flap(x, z):
+        dz = z + 2
+        if x < 4 or dz < 4:
+            return cord(p, dz if x < 4 else x, min(x, dz), 4)
+        return design(p, x, dz)
 
-        tex.box(68, 0, 4, 1, 3, up=flap, sides=lambda col, row: p["edge"][0])
-        # roll 4x2x2 at (68, 5): the rolled-up tip, banded with the glowing thread
-        tex.box(68, 5, 4, 2, 2,
-                up=lambda x, z: p["edge_line"] if x % 4 < 2 else p["edge"][0],
-                down=lambda x, z: p["edge"][0],
-                sides=lambda col, row: p["edge_line"] if col % 4 < 2 else p["edge"][1])
+    tex.box(68, 0, 4, 1, 3, up=flap, sides=lambda col, row: p["edge"][0])
+    # roll 4x2x2 at (68, 5): the rolled-up tip, banded with the glowing thread
+    tex.box(68, 5, 4, 2, 2,
+            up=lambda x, z: p["edge_line"] if x % 4 < 2 else p["edge"][0],
+            down=lambda x, z: p["edge"][0],
+            sides=lambda col, row: p["edge_line"] if col % 4 < 2 else p["edge"][1])
 
     return tex
 
@@ -362,6 +429,8 @@ DISPLAY = {
 
 def main():
     for tier in PALETTES:
+        check_design(tier)
+        check_gem_gap(tier)
         tex = paint(tier)
         png = tex.png()
         (ASSETS / f"textures/entity/{tier}_magic_carpet.png").write_bytes(png)

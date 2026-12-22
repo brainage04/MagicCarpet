@@ -258,15 +258,13 @@ public class MagicCarpetEntityModel extends EntityModel<MagicCarpetEntityRenderS
                                     heights[i + 1] - heights[i], MagicCarpetPose.SEGMENT_LENGTH);
         }
 
+        final float flutterPhase =
+                time * TASSEL_FLUTTER_BASE_FREQUENCY
+                        + state.flightTime * TASSEL_FLUTTER_SPEED_FREQUENCY;
         for (int i = 0; i < this.backTassels.length; i++) {
             final float flutter =
                     (TASSEL_FLUTTER_BASE_AMPLITUDE + TASSEL_FLUTTER_SPEED_AMPLITUDE * speed)
-                            * Mth.sin(
-                                    time
-                                                    * (TASSEL_FLUTTER_BASE_FREQUENCY
-                                                            + TASSEL_FLUTTER_SPEED_FREQUENCY
-                                                                    * speed)
-                                            + i * TASSEL_FLUTTER_PHASE_STEP);
+                            * Mth.sin(flutterPhase + i * TASSEL_FLUTTER_PHASE_STEP);
             final float sway =
                     TASSEL_SWAY_AMPLITUDE
                             * Mth.sin(time * TASSEL_SWAY_FREQUENCY + i * TASSEL_SWAY_PHASE_STEP)

@@ -10,12 +10,15 @@ public final class CarpetMotion {
     /** The rider's pitch from which the jump key flies the carpet down at full speed. */
     public static final float DIVE_PITCH = 45.0F;
 
+    /** The most a carpet's tilt changes in one tick, in degrees, so that it never snaps. */
+    public static final float MAX_TILT_STEP = 3.75F;
+
     private static final double DECELERATION_TIME_MULTIPLIER = 2.0;
     private static final double SMOOTHING_REMAINDER = 0.01;
     private static final float CLIMB_PITCH = 15.0F;
     private static final float LEVEL_FLIGHT_PITCH = 30.0F;
     private static final float VERTICAL_PITCH_RANGE = 30.0F;
-    private static final float MAX_VERTICAL_SHARE = 0.50F;
+    static final float MAX_VERTICAL_SHARE = 0.50F;
 
     private CarpetMotion() {}
 
@@ -88,6 +91,24 @@ public final class CarpetMotion {
         } else {
             return MAX_VERTICAL_SHARE;
         }
+    }
+
+    /**
+     * The blocks of space a carpet tilted by {@code pitch} and {@code roll} degrees needs below it:
+     * enough for its lowest edge, and enough to level out by {@link #MAX_TILT_STEP} a tick before
+     * it lands even when it starts to sink by {@code descent} blocks a tick at once.
+     */
+    public static double tiltReach(final float pitch, final float roll, final double descent) {
+        final double drop =
+                MagicCarpetEntity.HALF_LENGTH * Math.abs(Mth.sin(pitch * Mth.DEG_TO_RAD))
+                        + MagicCarpetEntity.HALF_WIDTH * Math.abs(Mth.sin(roll * Mth.DEG_TO_RAD));
+        final double ticksToLevel = Math.max(Math.abs(pitch), Math.abs(roll)) / MAX_TILT_STEP;
+        return Math.max(drop, descent * ticksToLevel);
+    }
+
+    /** The share of a tilt that fits when it needs {@code reach} blocks and has {@code gap}. */
+    public static float tiltShare(final double reach, final double gap) {
+        return gap >= reach ? 1.0F : (float) (gap / reach);
     }
 
     /** The input along one axis from its two keys: 1, -1, or 0 when both or neither are held. */

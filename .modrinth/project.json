@@ -1,14 +1,8 @@
 {
-  "slug": "brainage-magic-carpet",
   "categories": [
     "magic",
     "transportation"
   ],
-  "additional_categories": [
-    "equipment",
-    "game-mechanics",
-    "technology",
-    "utility"
-  ],
+  "additional_categories": [],
   "wiki_url": "https://github.com/brainage04/MagicCarpet#readme"
 }

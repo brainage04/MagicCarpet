@@ -28,7 +28,7 @@ public abstract class HotbarMixin {
                 cir.getReturnValue().stream()
                         .map(
                                 stack ->
-                                        ServerSupport.isMagicCarpetItem(stack)
+                                        ServerSupport.isUnknownToServer(stack)
                                                 ? ItemStack.EMPTY
                                                 : stack)
                         .toList());

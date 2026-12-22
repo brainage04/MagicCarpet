@@ -58,6 +58,27 @@ class CarpetMotionTest {
         assertTrue(Math.abs(target.y) <= maxSpeed / 2.0, "vertical " + target.y);
     }
 
+    /** A carpet that sinks at any speed levels out smoothly before its low edge touches down. */
+    @Test
+    void aLandingCarpetLevelsOutWithoutASnap() {
+        for (double descent : new double[] {0.05, 0.1, 0.3, 0.6, 1.2}) {
+            float pitch = 15.0F;
+            double gap = 8.0;
+            while (gap > 0.0) {
+                gap = Math.max(0.0, gap - descent);
+                final float next =
+                        pitch
+                                * CarpetMotion.tiltShare(
+                                        CarpetMotion.tiltReach(pitch, 0.0F, descent), gap);
+                assertTrue(
+                        pitch - next <= CarpetMotion.MAX_TILT_STEP + 0.01F,
+                        "levels out by " + (pitch - next) + " degrees at descent " + descent);
+                pitch = next;
+            }
+            assertEquals(0.0F, pitch, "tilt on the ground at descent " + descent);
+        }
+    }
+
     @Property
     void anyMovementKeyAsksForTheTopSpeedAndOpposingKeysForNone(
             final @ForAll("ticks") Tick tick,

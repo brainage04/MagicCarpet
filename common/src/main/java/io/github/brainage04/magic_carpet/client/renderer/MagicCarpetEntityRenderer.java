@@ -87,10 +87,7 @@ public class MagicCarpetEntityRenderer
             @NotNull final CameraRenderState cameraState) {
         matrices.pushPose();
 
-        // DO NOT CHANGE THE ORDER OF THESE STATEMENTS
-        matrices.rotateDegrees(Axis.YP, MODEL_YAW_OFFSET - state.yaw);
-        matrices.rotateDegrees(Axis.XP, state.pitch);
-        matrices.rotateDegrees(Axis.ZP, state.roll);
+        turnAndTilt(matrices, state);
 
         final MagicCarpetEntityModel model = this.models[state.shape];
         submitBody(queue, matrices, model, state, this.renderType, state.lightCoords, -1);
@@ -125,6 +122,15 @@ public class MagicCarpetEntityRenderer
         matrices.popPose();
 
         super.submit(state, matrices, queue, cameraState);
+    }
+
+    /** Turns and tilts the model around the carpet's position. */
+    public static void turnAndTilt(
+            final PoseStack matrices, final MagicCarpetEntityRenderState state) {
+        // DO NOT CHANGE THE ORDER OF THESE STATEMENTS
+        matrices.rotateDegrees(Axis.YP, MODEL_YAW_OFFSET - state.yaw);
+        matrices.rotateDegrees(Axis.XP, state.pitch);
+        matrices.rotateDegrees(Axis.ZP, state.roll);
     }
 
     private static void submitBody(
@@ -184,6 +190,7 @@ public class MagicCarpetEntityRenderer
         state.pitch = Mth.rotLerp(tickDelta, entity.prevRenderPitch, entity.renderPitch);
         state.roll = Mth.rotLerp(tickDelta, entity.prevRenderRoll, entity.renderRoll);
         state.speed = Mth.lerp(tickDelta, entity.prevAnimationSpeed, entity.animationSpeed);
+        state.flightTime = Mth.lerp(tickDelta, entity.prevFlightTime, entity.flightTime);
         state.animationOffset =
                 (entity.getId() * ANIMATION_OFFSET_MULTIPLIER) % ANIMATION_OFFSET_PERIOD;
         state.pose.set(state);

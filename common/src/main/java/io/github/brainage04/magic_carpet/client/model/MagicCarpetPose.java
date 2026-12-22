@@ -45,14 +45,15 @@ public final class MagicCarpetPose {
         this.xRot = PITCH_AMPLITUDE * Mth.sin(time * PITCH_FREQUENCY + 1.0F) * calm;
 
         final float amplitude = RIPPLE_BASE_AMPLITUDE + RIPPLE_SPEED_AMPLITUDE * speed;
-        final float frequency = RIPPLE_BASE_FREQUENCY + RIPPLE_SPEED_FREQUENCY * speed;
+        final float ripplePhase =
+                time * RIPPLE_BASE_FREQUENCY + state.flightTime * RIPPLE_SPEED_FREQUENCY;
         for (int i = 0; i <= SEGMENTS; i++) {
             final float along = (float) i / SEGMENTS;
             final float z = SEGMENT_LENGTH * i;
             this.heights[i] =
                     amplitude
                                     * (RIPPLE_FRONT_AMPLITUDE + along)
-                                    * Mth.sin(z * RIPPLE_SPATIAL_FREQUENCY - time * frequency)
+                                    * Mth.sin(z * RIPPLE_SPATIAL_FREQUENCY - ripplePhase)
                             + FLIGHT_TAIL_LIFT * speed * along * along;
         }
     }

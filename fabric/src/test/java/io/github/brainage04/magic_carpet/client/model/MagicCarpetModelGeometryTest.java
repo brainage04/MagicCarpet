@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.brainage04.magic_carpet.client.renderer.MagicCarpetEntityRenderer;
 import io.github.brainage04.magic_carpet.client.renderer.state.MagicCarpetEntityRenderState;
+import io.github.brainage04.magic_carpet.entity.custom.CarpetMotion;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -36,8 +38,29 @@ class MagicCarpetModelGeometryTest {
     private static final float MAX_RING_STEP = 24.0F / BLOCK_SCALE;
     private static final float EPSILON = 1.0E-4F;
     private static final float END_NORMAL_THRESHOLD = 0.5F;
+    private static final List<String> TIERS = List.of("basic", "advanced", "legendary");
+    private static final int DESIGN_WIDTH = 48;
+    private static final int DESIGN_LENGTH = 64;
+    private static final int DOTTED_BORDER = 10;
+    private static final int SEGMENT_TEXELS = 8;
+    private static final int SEGMENT_STRIDE = 10;
+    private static final int TOP_FACE_U = 56;
+
+    /** Rows of the big gem's middle column: its highlight, accent, trim and dark rings. */
+    private static final int[] GEM_RING_ROWS = {31, 29, 27, 25};
+
+    private static final int CURLS_AND_TASSELS = 3;
+    private static final float OLD_AGE_TICKS = 5000.0F;
+    private static final float MAX_SMOOTH_STEP = 0.01F;
     private static final float TEST_AGE_TICKS = 20.0F;
     private static final float TEST_SPEED = 1.0F;
+    private static final float MAX_PITCH = 15.0F;
+    private static final float MAX_ROLL = 12.0F;
+
+    /** How far the idle sway and ripple alone may dip an edge, less than a texture pixel. */
+    private static final float MAX_SWAY_DIP = 0.05F;
+
+    private static final int GROUND_TEST_TICKS = 200;
     private static final int QUAD_VERTICES = 4;
     private static final float KEY_PRECISION = 1.0E4F;
     private static final int ALPHA_SHIFT = 24;
@@ -165,10 +188,158 @@ class MagicCarpetModelGeometryTest {
         }
     }
 
+    /** A datapack can give any tier any shape, so each tier's texture must cover every part. */
     @Test
-    void legendaryCurlAndBodySampleOpaqueTexels() throws IOException {
-        final BufferedImage texture = loadTexture("legendary_magic_carpet.png");
-        final List<Quad> quads = renderAllQuads(3, 0.0F, 0.0F);
+    void everyTierSamplesOpaqueTexelsInEveryShape() throws IOException {
+        for (String tier : TIERS) {
+            final String name = tier + "_magic_carpet.png";
+            final BufferedImage texture = loadTexture(name);
+            for (int shape = 0; shape < SHAPE_COUNT; shape++) {
+                assertSamplesOpaqueTexels(texture, name + " in shape " + shape, shape);
+            }
+        }
+    }
+
+    /**
+     * A carpet that has existed for minutes speeds up and slows down as smoothly as a new one: a
+     * small change of speed within one frame moves no vertex far.
+     */
+    @Test
+    void anOldCarpetDoesNotJumpWhenItsSpeedChanges() {
+        final List<Quad> before = renderAllQuads(CURLS_AND_TASSELS, OLD_AGE_TICKS, 0.5F);
+        final List<Quad> after = renderAllQuads(CURLS_AND_TASSELS, OLD_AGE_TICKS, 0.51F);
+        assertEquals(before.size(), after.size());
+        for (int i = 0; i < before.size(); i++) {
+            for (int vertex = 0; vertex < QUAD_VERTICES; vertex++) {
+                final float moved =
+                        before.get(i).points()[vertex].distance(after.get(i).points()[vertex]);
+                assertTrue(
+                        moved < MAX_SMOOTH_STEP,
+                        before.get(i).name() + " jumps " + moved + " blocks in one frame");
+            }
+        }
+    }
+
+    /**
+     * A carpet that flies on or just above the ground tilts only as far as it stays on it, curls
+     * included. Tassels are left out because loose threads may brush the ground.
+     */
+    @Test
+    void aTiltedCarpetStaysAboveTheGround() {
+        final MagicCarpetEntityModel model =
+                new MagicCarpetEntityModel(
+                        MagicCarpetEntityModel.createBodyLayer(false, true).bakeRoot());
+        final MagicCarpetEntityRenderState state = new MagicCarpetEntityRenderState();
+        for (float speed : new float[] {0.0F, 0.5F, 1.0F}) {
+            for (float pitch : new float[] {-MAX_PITCH, 0.0F, MAX_PITCH}) {
+                for (float roll : new float[] {-MAX_ROLL, 0.0F, MAX_ROLL}) {
+                    for (float gap : new float[] {0.0F, 0.1F, 0.3F, 0.6F}) {
+                        final float share =
+                                CarpetMotion.tiltShare(
+                                        CarpetMotion.tiltReach(pitch, roll, 0.0), gap);
+                        state.speed = speed;
+                        state.pitch = pitch * share;
+                        state.roll = roll * share;
+                        for (int age = 0; age < GROUND_TEST_TICKS; age++) {
+                            state.ageInTicks = age;
+                            state.flightTime = age * speed;
+                            final float height = gap + lowestPoint(model, state);
+                            assertTrue(
+                                    height > -MAX_SWAY_DIP,
+                                    "speed "
+                                            + speed
+                                            + ", pitch "
+                                            + pitch
+                                            + ", roll "
+                                            + roll
+                                            + ", gap "
+                                            + gap
+                                            + ", age "
+                                            + age
+                                            + " is drawn "
+                                            + height
+                                            + " above the ground");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static float lowestPoint(
+            final MagicCarpetEntityModel model, final MagicCarpetEntityRenderState state) {
+        model.setupAnim(state);
+        final Recorder recorder = new Recorder();
+        final PoseStack matrices = new PoseStack();
+        MagicCarpetEntityRenderer.turnAndTilt(matrices, state);
+        model.renderToBuffer(matrices, recorder, 0, 0, -1);
+        MagicCarpetEntityModel.transformBody(matrices, state.pose);
+        model.renderBody(matrices.last(), recorder, state.pose, 0, 0, -1);
+        float lowest = Float.MAX_VALUE;
+        for (Quad quad : recorder.quads) {
+            for (Vector3f point : quad.points()) {
+                lowest = Math.min(lowest, point.y());
+            }
+        }
+        return lowest;
+    }
+
+    /** The dotted inner border and all it encloses mirror left to right and front to back. */
+    @Test
+    void everyTiersDesignIsSymmetric() throws IOException {
+        for (String tier : TIERS) {
+            final BufferedImage texture = loadTexture(tier + "_magic_carpet.png");
+            for (int z = DOTTED_BORDER; z < DESIGN_LENGTH - DOTTED_BORDER; z++) {
+                for (int x = DOTTED_BORDER; x < DESIGN_WIDTH - DOTTED_BORDER; x++) {
+                    final int colour = designTexel(texture, x, z);
+                    final String at = tier + " (" + x + "," + z + ")";
+                    assertEquals(
+                            colour,
+                            designTexel(texture, DESIGN_WIDTH - 1 - x, z),
+                            at + " sideways");
+                    assertEquals(
+                            colour,
+                            designTexel(texture, x, DESIGN_LENGTH - 1 - z),
+                            at + " front to back");
+                }
+            }
+        }
+    }
+
+    /** No motif reaches the dotted inner border or the texel beside it, where it would be cut. */
+    @Test
+    void noMotifTouchesTheDottedBorder() throws IOException {
+        for (String tier : TIERS) {
+            final BufferedImage texture = loadTexture(tier + "_magic_carpet.png");
+            final Set<Integer> gemColours = new LinkedHashSet<>();
+            for (int z : GEM_RING_ROWS) {
+                gemColours.add(designTexel(texture, DESIGN_WIDTH / 2, z));
+            }
+            for (int z = DOTTED_BORDER; z < DESIGN_LENGTH - DOTTED_BORDER; z++) {
+                for (int x = DOTTED_BORDER; x < DESIGN_WIDTH - DOTTED_BORDER; x++) {
+                    final int edge =
+                            Math.min(
+                                    Math.min(x, DESIGN_WIDTH - 1 - x),
+                                    Math.min(z, DESIGN_LENGTH - 1 - z));
+                    assertTrue(
+                            edge > DOTTED_BORDER + 1
+                                    || !gemColours.contains(designTexel(texture, x, z)),
+                            tier + " has a motif texel at the border at (" + x + "," + z + ")");
+                }
+            }
+        }
+    }
+
+    /** The texel at (x, z) of the carpet's top, read from the segments' UP faces. */
+    private static int designTexel(final BufferedImage texture, final int x, final int z) {
+        final int segment = z / SEGMENT_TEXELS;
+        final int row = SEGMENT_TEXELS - 1 - z % SEGMENT_TEXELS;
+        return texture.getRGB(TOP_FACE_U + x, segment * SEGMENT_STRIDE + row);
+    }
+
+    private static void assertSamplesOpaqueTexels(
+            final BufferedImage texture, final String name, final int shape) {
+        final List<Quad> quads = renderAllQuads(shape, 0.0F, 0.0F);
         assertFalse(quads.isEmpty());
         for (Quad quad : quads) {
             float minU = Float.MAX_VALUE;
@@ -197,7 +368,8 @@ class MagicCarpetModelGeometryTest {
                                     + x
                                     + ","
                                     + y
-                                    + ") in legendary_magic_carpet.png");
+                                    + ") of "
+                                    + name);
                 }
             }
         }

@@ -33,3 +33,9 @@ tasks.named('pitest') {
 	def classpath = files(additionalClasspath.from.toList())
 	additionalClasspath.setFrom(classpath.filter { !it.name.startsWith('fabric-loader-junit') })
 }
+
+publishMods {
+	curseforge {
+		requires('fabric-api')
+	}
+}

@@ -2,6 +2,7 @@ package io.github.brainage04.magic_carpet.entity.custom;
 
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -27,15 +28,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import org.jetbrains.annotations.Nullable;
 
 public class MagicCarpetEntity extends VehicleEntity {
     private static final double REST_SPEED_SQR = 1.0E-6;
 
-    private static final double HALF_LENGTH = 1.0;
+    static final double HALF_LENGTH = 1.0;
 
-    private static final double HALF_WIDTH = 0.75;
+    static final double HALF_WIDTH = 0.75;
     private static final double SURFACE_HEIGHT = 0.1;
 
     private static final double MAX_TILT_PITCH = 15.0;
@@ -68,6 +71,11 @@ public class MagicCarpetEntity extends VehicleEntity {
     public float prevAnimationSpeed;
 
     public float animationSpeed;
+
+    public float prevFlightTime;
+
+    /** The ticks this carpet has flown, each counted by its share of the top speed. */
+    public float flightTime;
 
     private Vec3 drawnMovement = Vec3.ZERO;
 
@@ -160,7 +168,7 @@ public class MagicCarpetEntity extends VehicleEntity {
         this.collectAdditionalPassengers();
 
         if (this.hasControllingPassenger()) {
-            //noinspection DataFlowIssue - should be obvious why
+            //noinspection DataFlowIssue -- hasControllingPassenger() was just checked
             this.setYRot(this.getControllingPassenger().getYRot());
         }
     }
@@ -189,8 +197,32 @@ public class MagicCarpetEntity extends VehicleEntity {
                                 -MAX_TILT_ROLL,
                                 MAX_TILT_ROLL);
 
-        this.renderPitch += (pitch - this.renderPitch) * MOTION_EASING;
-        this.renderRoll += (roll - this.renderRoll) * MOTION_EASING;
+        final float easedPitch = Mth.lerp(MOTION_EASING, this.renderPitch, pitch);
+        final float easedRoll = Mth.lerp(MOTION_EASING, this.renderRoll, roll);
+        final double reach =
+                CarpetMotion.tiltReach(
+                        easedPitch, easedRoll, CarpetMotion.MAX_VERTICAL_SHARE * maxSpeed);
+        final float share = CarpetMotion.tiltShare(reach, this.groundGap(movement, reach));
+        this.renderPitch =
+                Mth.approach(this.renderPitch, easedPitch * share, CarpetMotion.MAX_TILT_STEP);
+        this.renderRoll =
+                Mth.approach(this.renderRoll, easedRoll * share, CarpetMotion.MAX_TILT_STEP);
+    }
+
+    /**
+     * The space below the carpet, up to {@code reach} blocks: the least it has on its way during
+     * the ticks it needs to level out from its largest tilt.
+     */
+    private double groundGap(final Vec3 movement, final double reach) {
+        final double ticksToLevel = MAX_TILT_PITCH / CarpetMotion.MAX_TILT_STEP;
+        final AABB path =
+                this.getBoundingBox()
+                        .expandTowards(movement.x * ticksToLevel, 0.0, movement.z * ticksToLevel);
+        return -Shapes.collide(
+                Direction.Axis.Y,
+                path,
+                this.level().getBlockCollisions(this, path.expandTowards(0.0, -reach, 0.0)),
+                -reach);
     }
 
     @Override
@@ -302,6 +334,8 @@ public class MagicCarpetEntity extends VehicleEntity {
         final float target =
                 (float) Math.min(movement.horizontalDistance() / this.tier().maxSpeed(), 1.0);
         this.animationSpeed += (target - this.animationSpeed) * MOTION_EASING;
+        this.prevFlightTime = this.flightTime;
+        this.flightTime += this.animationSpeed;
     }
 
     private void spawnAmbientParticles() {

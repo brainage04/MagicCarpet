@@ -10,6 +10,9 @@ public class MagicCarpetEntityRenderState extends EntityRenderState {
 
     public float speed;
 
+    /** See {@link io.github.brainage04.magic_carpet.entity.custom.MagicCarpetEntity#flightTime}. */
+    public float flightTime;
+
     public float animationOffset;
 
     public int shape;
