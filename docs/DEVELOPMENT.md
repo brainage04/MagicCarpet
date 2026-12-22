@@ -28,4 +28,4 @@ For a take that renders on a card instead of the recorder's own Xvfb, name that 
 
 ## Modrinth categories
 
-MagicCarpet uses `magic` and `transportation` as its primary categories, with `equipment`, `game-mechanics`, `technology`, and `utility` as additional searchable categories.
+MagicCarpet uses `magic` and `transportation` as its Modrinth categories, with no additional categories.
