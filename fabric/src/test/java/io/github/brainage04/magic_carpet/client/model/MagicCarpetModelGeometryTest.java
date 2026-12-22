@@ -230,7 +230,9 @@ class MagicCarpetModelGeometryTest {
             for (float pitch : new float[] {-MAX_PITCH, 0.0F, MAX_PITCH}) {
                 for (float roll : new float[] {-MAX_ROLL, 0.0F, MAX_ROLL}) {
                     for (float gap : new float[] {0.0F, 0.1F, 0.3F, 0.6F}) {
-                        final float share = CarpetMotion.tiltShare(CarpetMotion.tiltReach(pitch, roll, 0.0), gap);
+                        final float share =
+                                CarpetMotion.tiltShare(
+                                        CarpetMotion.tiltReach(pitch, roll, 0.0), gap);
                         state.speed = speed;
                         state.pitch = pitch * share;
                         state.roll = roll * share;
@@ -288,7 +290,9 @@ class MagicCarpetModelGeometryTest {
                     final int colour = designTexel(texture, x, z);
                     final String at = tier + " (" + x + "," + z + ")";
                     assertEquals(
-                            colour, designTexel(texture, DESIGN_WIDTH - 1 - x, z), at + " sideways");
+                            colour,
+                            designTexel(texture, DESIGN_WIDTH - 1 - x, z),
+                            at + " sideways");
                     assertEquals(
                             colour,
                             designTexel(texture, x, DESIGN_LENGTH - 1 - z),
