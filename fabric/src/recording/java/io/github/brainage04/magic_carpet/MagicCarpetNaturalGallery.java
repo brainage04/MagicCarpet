@@ -36,7 +36,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Takes the six store pictures of Magic Carpet, and its close-ups when asked for by name. */
-@SuppressWarnings("UnstableApiUsage")
+@SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final String THREE_TIERS = "01-three-tiers";
     private static final String BASIC_FLIGHT = "02-basic-flight";
