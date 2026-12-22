@@ -86,49 +86,52 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final Input LEFT = new Input(false, false, true, false, false, false, false);
     private static final Input RIGHT = new Input(false, false, false, true, false, false, false);
 
-    private static final GalleryKit IRON =
-            GalleryKit.wearing(
-                    Items.IRON_HELMET,
-                    Items.IRON_CHESTPLATE,
-                    Items.IRON_LEGGINGS,
-                    Items.IRON_BOOTS);
-    private static final GalleryKit IRON_AND_DIAMOND_CHEST =
-            GalleryKit.wearing(
-                    Items.IRON_HELMET,
-                    Items.DIAMOND_CHESTPLATE,
-                    Items.IRON_LEGGINGS,
-                    Items.IRON_BOOTS);
-    private static final GalleryKit IRON_AND_DIAMOND =
-            GalleryKit.wearing(
-                    Items.IRON_HELMET,
-                    Items.DIAMOND_CHESTPLATE,
-                    Items.IRON_LEGGINGS,
-                    Items.DIAMOND_BOOTS);
-    private static final GalleryKit MOSTLY_DIAMOND =
-            GalleryKit.wearing(
-                    Items.DIAMOND_HELMET,
-                    Items.DIAMOND_CHESTPLATE,
-                    Items.IRON_LEGGINGS,
-                    Items.DIAMOND_BOOTS);
-    private static final GalleryKit DIAMOND =
-            GalleryKit.wearing(
-                    Items.DIAMOND_HELMET,
-                    Items.DIAMOND_CHESTPLATE,
-                    Items.DIAMOND_LEGGINGS,
-                    Items.DIAMOND_BOOTS);
-    private static final GalleryKit IRON_FENCER = IRON.holding(Items.IRON_SWORD);
-    private static final GalleryKit IRON_KNIGHT = IRON_FENCER.offhand(Items.SHIELD);
-    private static final GalleryKit MIXED_KNIGHT =
-            IRON_AND_DIAMOND.holding(Items.IRON_SWORD).offhand(Items.SHIELD);
-    private static final GalleryKit ARCHER = IRON_AND_DIAMOND_CHEST.holding(Items.BOW);
-    private static final GalleryKit DIAMOND_FENCER = MOSTLY_DIAMOND.holding(Items.DIAMOND_SWORD);
-    private static final GalleryKit DIAMOND_KNIGHT =
-            DIAMOND.holding(Items.DIAMOND_SWORD).offhand(Items.SHIELD);
-    private static final GalleryKit DIAMOND_BOW_KNIGHT =
-            DIAMOND.holding(Items.BOW).offhand(Items.SHIELD);
-
     private NaturalGallery gallery;
     private List<GalleryBot> bots;
+
+    // Item stacks need the world loaded, and the entrypoint class loads before it.
+    private static final class Kits {
+        static final GalleryKit IRON =
+                GalleryKit.wearing(
+                        Items.IRON_HELMET,
+                        Items.IRON_CHESTPLATE,
+                        Items.IRON_LEGGINGS,
+                        Items.IRON_BOOTS);
+        static final GalleryKit IRON_AND_DIAMOND_CHEST =
+                GalleryKit.wearing(
+                        Items.IRON_HELMET,
+                        Items.DIAMOND_CHESTPLATE,
+                        Items.IRON_LEGGINGS,
+                        Items.IRON_BOOTS);
+        static final GalleryKit IRON_AND_DIAMOND =
+                GalleryKit.wearing(
+                        Items.IRON_HELMET,
+                        Items.DIAMOND_CHESTPLATE,
+                        Items.IRON_LEGGINGS,
+                        Items.DIAMOND_BOOTS);
+        static final GalleryKit MOSTLY_DIAMOND =
+                GalleryKit.wearing(
+                        Items.DIAMOND_HELMET,
+                        Items.DIAMOND_CHESTPLATE,
+                        Items.IRON_LEGGINGS,
+                        Items.DIAMOND_BOOTS);
+        static final GalleryKit DIAMOND =
+                GalleryKit.wearing(
+                        Items.DIAMOND_HELMET,
+                        Items.DIAMOND_CHESTPLATE,
+                        Items.DIAMOND_LEGGINGS,
+                        Items.DIAMOND_BOOTS);
+        static final GalleryKit IRON_FENCER = IRON.holding(Items.IRON_SWORD);
+        static final GalleryKit IRON_KNIGHT = IRON_FENCER.offhand(Items.SHIELD);
+        static final GalleryKit MIXED_KNIGHT =
+                IRON_AND_DIAMOND.holding(Items.IRON_SWORD).offhand(Items.SHIELD);
+        static final GalleryKit ARCHER = IRON_AND_DIAMOND_CHEST.holding(Items.BOW);
+        static final GalleryKit DIAMOND_FENCER = MOSTLY_DIAMOND.holding(Items.DIAMOND_SWORD);
+        static final GalleryKit DIAMOND_KNIGHT =
+                DIAMOND.holding(Items.DIAMOND_SWORD).offhand(Items.SHIELD);
+        static final GalleryKit DIAMOND_BOW_KNIGHT =
+                DIAMOND.holding(Items.BOW).offhand(Items.SHIELD);
+    }
 
     @Override
     public void runTest(final ClientGameTestContext context) {
@@ -241,7 +244,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private void basicFlight() {
         final GalleryView hero = SAVANNA_PLATEAU.movedTo(SAVANNA_PLATEAU.at(10.0D, 0.0D, 20.0D));
         final GalleryKit kit =
-                IRON_AND_DIAMOND_CHEST
+                Kits.IRON_AND_DIAMOND_CHEST
                         .offhand(Items.SHIELD)
                         .hotbar(
                                 new ItemStack(Items.IRON_SWORD),
@@ -271,13 +274,13 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final GalleryView hero = JAGGED_PEAKS.movedTo(JAGGED_PEAKS.at(14.0D, 0.0D, 28.0D));
         final List<Rider> riders =
                 List.of(
-                        flyer(1, ModEntities.legendary(), hero, RIDER_SCALE, 90.0D, -15.0D, 6.5D, 4.0F, -2.5F, CLIMB, DIAMOND_KNIGHT),
-                        flyer(2, ModEntities.legendary(), hero, RIDER_SCALE, 100.0D, 14.0D, 8.5D, -5.0F, -2.0F, FORWARD, DIAMOND_FENCER),
-                        flyer(3, ModEntities.advanced(), hero, RIDER_SCALE, 44.0D, -17.0D, 2.2D, 5.0F, 0.0F, FORWARD_RIGHT, MIXED_KNIGHT),
-                        flyer(4, ModEntities.advanced(), hero, RIDER_SCALE, 54.0D, 18.5D, 1.0D, -6.0F, 0.5F, FORWARD_LEFT, ARCHER),
-                        flyer(5, ModEntities.basic(), hero, RIDER_SCALE, 12.0D, 9.5D, -1.8D, -3.0F, 2.0F, FORWARD, IRON_FENCER));
+                        flyer(1, ModEntities.legendary(), hero, RIDER_SCALE, 90.0D, -15.0D, 6.5D, 4.0F, -2.5F, CLIMB, Kits.DIAMOND_KNIGHT),
+                        flyer(2, ModEntities.legendary(), hero, RIDER_SCALE, 100.0D, 14.0D, 8.5D, -5.0F, -2.0F, FORWARD, Kits.DIAMOND_FENCER),
+                        flyer(3, ModEntities.advanced(), hero, RIDER_SCALE, 44.0D, -17.0D, 2.2D, 5.0F, 0.0F, FORWARD_RIGHT, Kits.MIXED_KNIGHT),
+                        flyer(4, ModEntities.advanced(), hero, RIDER_SCALE, 54.0D, 18.5D, 1.0D, -6.0F, 0.5F, FORWARD_LEFT, Kits.ARCHER),
+                        flyer(5, ModEntities.basic(), hero, RIDER_SCALE, 12.0D, 9.5D, -1.8D, -3.0F, 2.0F, FORWARD, Kits.IRON_FENCER));
         final GalleryKit kit =
-                IRON_AND_DIAMOND
+                Kits.IRON_AND_DIAMOND
                         .hotbar(
                                 new ItemStack(Items.DIAMOND_SWORD),
                                 new ItemStack(Items.FISHING_ROD),
@@ -333,12 +336,12 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                 new GalleryView(JUNGLE.at(26.0D, 0.0D, 40.0D), JUNGLE.yaw() - 12.0F, 0.0F);
         final List<Rider> riders =
                 List.of(
-                        flyer(6, ModEntities.legendary(), squad, SPECTATOR_SCALE, 48.0D, -12.0D, 6.8D, -4.0F, -3.0F, CLIMB, DIAMOND_KNIGHT),
-                        flyer(7, ModEntities.legendary(), squad, SPECTATOR_SCALE, 56.0D, 12.0D, 5.5D, -5.0F, -2.0F, FORWARD, DIAMOND_FENCER),
-                        flyer(8, ModEntities.advanced(), squad, SPECTATOR_SCALE, 2.0D, -14.0D, 1.2D, 0.0F, 0.0F, FORWARD_LEFT, MIXED_KNIGHT),
-                        flyer(9, ModEntities.advanced(), squad, SPECTATOR_SCALE, 12.0D, 12.0D, 0.4D, 3.0F, 0.0F, FORWARD, ARCHER),
-                        flyer(10, ModEntities.basic(), squad, SPECTATOR_SCALE, -46.0D, -5.0D, -1.5D, 4.0F, 2.0F, FORWARD_RIGHT, IRON_KNIGHT),
-                        flyer(11, ModEntities.basic(), squad, SPECTATOR_SCALE, -38.0D, 10.0D, -0.5D, 2.0F, 2.5F, FORWARD_LEFT, IRON_FENCER));
+                        flyer(6, ModEntities.legendary(), squad, SPECTATOR_SCALE, 48.0D, -12.0D, 6.8D, -4.0F, -3.0F, CLIMB, Kits.DIAMOND_KNIGHT),
+                        flyer(7, ModEntities.legendary(), squad, SPECTATOR_SCALE, 56.0D, 12.0D, 5.5D, -5.0F, -2.0F, FORWARD, Kits.DIAMOND_FENCER),
+                        flyer(8, ModEntities.advanced(), squad, SPECTATOR_SCALE, 2.0D, -14.0D, 1.2D, 0.0F, 0.0F, FORWARD_LEFT, Kits.MIXED_KNIGHT),
+                        flyer(9, ModEntities.advanced(), squad, SPECTATOR_SCALE, 12.0D, 12.0D, 0.4D, 3.0F, 0.0F, FORWARD, Kits.ARCHER),
+                        flyer(10, ModEntities.basic(), squad, SPECTATOR_SCALE, -46.0D, -5.0D, -1.5D, 4.0F, 2.0F, FORWARD_RIGHT, Kits.IRON_KNIGHT),
+                        flyer(11, ModEntities.basic(), squad, SPECTATOR_SCALE, -38.0D, 10.0D, -0.5D, 2.0F, 2.5F, FORWARD_LEFT, Kits.IRON_FENCER));
         final Vec3 camera = squad.at(-74.0D * SPECTATOR_SCALE, 12.0D * SPECTATOR_SCALE, 7.0D);
         spectate(
                 lookingAt(camera, squad.position()),
@@ -360,13 +363,13 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final Vec3 rightFar = ahead.at(27.5D, 24.0D, 0.4D);
         final List<Rider> riders =
                 List.of(
-                        duellist(0, ModEntities.legendary(), rival, ahead.position(), RIGHT, DIAMOND_BOW_KNIGHT),
-                        duellist(1, ModEntities.advanced(), leftNear, leftFar, LEFT, IRON_AND_DIAMOND.holding(Items.BOW)),
-                        duellist(2, ModEntities.basic(), leftFar, leftNear, RIGHT, IRON.hotbar(chargedCrossbow()).offhand(Items.SHIELD)),
-                        duellist(3, ModEntities.legendary(), rightNear, rightFar, RIGHT, MOSTLY_DIAMOND.holding(Items.BOW)),
-                        duellist(4, ModEntities.advanced(), rightFar, rightNear, LEFT, IRON_AND_DIAMOND_CHEST.hotbar(chargedCrossbow()).offhand(Items.SHIELD)));
+                        duellist(0, ModEntities.legendary(), rival, ahead.position(), RIGHT, Kits.DIAMOND_BOW_KNIGHT),
+                        duellist(1, ModEntities.advanced(), leftNear, leftFar, LEFT, Kits.IRON_AND_DIAMOND.holding(Items.BOW)),
+                        duellist(2, ModEntities.basic(), leftFar, leftNear, RIGHT, Kits.IRON.hotbar(chargedCrossbow()).offhand(Items.SHIELD)),
+                        duellist(3, ModEntities.legendary(), rightNear, rightFar, RIGHT, Kits.MOSTLY_DIAMOND.holding(Items.BOW)),
+                        duellist(4, ModEntities.advanced(), rightFar, rightNear, LEFT, Kits.IRON_AND_DIAMOND_CHEST.hotbar(chargedCrossbow()).offhand(Items.SHIELD)));
         final GalleryKit kit =
-                DIAMOND.offhand(Items.SHIELD)
+                Kits.DIAMOND.offhand(Items.SHIELD)
                         .hotbar(
                                 new ItemStack(Items.DIAMOND_SWORD),
                                 new ItemStack(Items.DIAMOND_AXE),
@@ -432,13 +435,13 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final Vec3 flankRight = arena.at(9.0D, 7.0D, 4.2D);
         final List<Rider> riders =
                 List.of(
-                        duellist(6, ModEntities.legendary(), leftNear, leftFar, LEFT, DIAMOND_BOW_KNIGHT),
-                        duellist(7, ModEntities.advanced(), leftFar, leftNear, RIGHT, IRON_AND_DIAMOND.hotbar(chargedCrossbow())),
-                        duellist(8, ModEntities.advanced(), rightNear, rightFar, RIGHT, IRON_AND_DIAMOND_CHEST.holding(Items.BOW)),
-                        duellist(9, ModEntities.basic(), rightFar, rightNear, LEFT, IRON.hotbar(chargedCrossbow()).offhand(Items.SHIELD)),
-                        duellist(10, ModEntities.legendary(), solo, flankLeft, RIGHT, DIAMOND.holding(Items.BOW)),
-                        duellist(11, ModEntities.advanced(), flankLeft, solo, LEFT, MOSTLY_DIAMOND.holding(Items.BOW).offhand(Items.SHIELD)),
-                        duellist(12, ModEntities.basic(), flankRight, solo, FORWARD_LEFT, IRON.hotbar(chargedCrossbow())));
+                        duellist(6, ModEntities.legendary(), leftNear, leftFar, LEFT, Kits.DIAMOND_BOW_KNIGHT),
+                        duellist(7, ModEntities.advanced(), leftFar, leftNear, RIGHT, Kits.IRON_AND_DIAMOND.hotbar(chargedCrossbow())),
+                        duellist(8, ModEntities.advanced(), rightNear, rightFar, RIGHT, Kits.IRON_AND_DIAMOND_CHEST.holding(Items.BOW)),
+                        duellist(9, ModEntities.basic(), rightFar, rightNear, LEFT, Kits.IRON.hotbar(chargedCrossbow()).offhand(Items.SHIELD)),
+                        duellist(10, ModEntities.legendary(), solo, flankLeft, RIGHT, Kits.DIAMOND.holding(Items.BOW)),
+                        duellist(11, ModEntities.advanced(), flankLeft, solo, LEFT, Kits.MOSTLY_DIAMOND.holding(Items.BOW).offhand(Items.SHIELD)),
+                        duellist(12, ModEntities.basic(), flankRight, solo, FORWARD_LEFT, Kits.IRON.hotbar(chargedCrossbow())));
         spectate(
                 lookingAt(arena.at(-22.0D, 4.0D, 8.5D), arena.at(0.0D, 0.0D, 1.0D)),
                 level -> riders.forEach(rider -> rider.mount(level, COMBAT_FLIGHT_TICKS)));
