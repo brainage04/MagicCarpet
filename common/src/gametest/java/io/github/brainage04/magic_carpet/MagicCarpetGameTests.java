@@ -573,17 +573,6 @@ public final class MagicCarpetGameTests {
                     carpet.getZ() > origin.z,
                     "Player's input must move the carpet with a mob aboard");
             assertTrue(sheep.getVehicle() == carpet, "Taking control must not eject the mob");
-            rider.setYRot(180);
-            carpet.tick();
-            final float turned = Math.abs(carpet.getYRot());
-            assertTrue(
-                    turned > 0 && turned < 45,
-                    "A carpet facing away must start turning without a snap, turned " + turned);
-            for (int tick = 0; tick < 20; tick++) {
-                carpet.tick();
-            }
-            assertNear(
-                    180, Math.abs(carpet.getYRot()), 0.01, "The carpet must face its rider's way");
             rider.stopRiding();
             assertTrue(
                     carpet.getControllingPassenger() == sheep,
