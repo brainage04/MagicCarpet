@@ -24,11 +24,31 @@ import net.minecraft.world.item.component.ItemContainerContents;
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric's GameTest API is marked unstable
 public final class MagicCarpetVanillaServerClientGameTest implements FabricClientGameTest {
+    /** Long enough for the server to answer a packet it cannot decode by disconnecting. */
+    private static final int KICK_TICKS = 60;
+
     @Override
     public void runTest(final ClientGameTestContext context) {
-        checkCreativeItem(context, MagicCarpetVanillaServerClientGameTest::carpet);
-        checkCreativeItem(context, () -> shulkerBox(carpet()));
-        checkCreativeItem(context, () -> shulkerBox(bundle(carpet())));
+        final List<Supplier<ItemStack>> samples =
+                List.of(
+                        MagicCarpetVanillaServerClientGameTest::carpet,
+                        () -> shulkerBox(carpet()),
+                        () -> shulkerBox(bundle(carpet())));
+        for (Supplier<ItemStack> sample : samples) {
+            checkCreativeItem(context, sample);
+            checkCreativeDrop(context, sample);
+        }
+    }
+
+    private static void checkCreativeDrop(
+            final ClientGameTestContext context, final Supplier<ItemStack> sample) {
+        VanillaServerClientGameTests.withVanillaServer(
+                context,
+                test -> {
+                    test.runOnClient(
+                            client -> client.gameMode.handleCreativeModeItemDrop(sample.get()));
+                    test.waitTicks(KICK_TICKS);
+                });
     }
 
     private static void checkCreativeItem(
