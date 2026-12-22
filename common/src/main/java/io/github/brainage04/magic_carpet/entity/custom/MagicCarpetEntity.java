@@ -2,6 +2,7 @@ package io.github.brainage04.magic_carpet.entity.custom;
 
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -27,15 +28,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import org.jetbrains.annotations.Nullable;
 
 public class MagicCarpetEntity extends VehicleEntity {
     private static final double REST_SPEED_SQR = 1.0E-6;
 
-    private static final double HALF_LENGTH = 1.0;
+    static final double HALF_LENGTH = 1.0;
 
-    private static final double HALF_WIDTH = 0.75;
+    static final double HALF_WIDTH = 0.75;
     private static final double SURFACE_HEIGHT = 0.1;
 
     private static final double MAX_TILT_PITCH = 15.0;
@@ -194,8 +197,25 @@ public class MagicCarpetEntity extends VehicleEntity {
                                 -MAX_TILT_ROLL,
                                 MAX_TILT_ROLL);
 
-        this.renderPitch += (pitch - this.renderPitch) * MOTION_EASING;
-        this.renderRoll += (roll - this.renderRoll) * MOTION_EASING;
+        final float easedPitch = Mth.lerp(MOTION_EASING, this.renderPitch, pitch);
+        final float easedRoll = Mth.lerp(MOTION_EASING, this.renderRoll, roll);
+        final double reach =
+                CarpetMotion.tiltReach(easedPitch, easedRoll, Math.max(0.0, -movement.y));
+        final float share = CarpetMotion.tiltShare(reach, this.groundGap(reach));
+        this.renderPitch =
+                Mth.approach(this.renderPitch, easedPitch * share, CarpetMotion.MAX_TILT_STEP);
+        this.renderRoll =
+                Mth.approach(this.renderRoll, easedRoll * share, CarpetMotion.MAX_TILT_STEP);
+    }
+
+    /** How far the carpet could sink before it touches a block, up to {@code reach} blocks. */
+    private double groundGap(final double reach) {
+        final AABB box = this.getBoundingBox();
+        return -Shapes.collide(
+                Direction.Axis.Y,
+                box,
+                this.level().getBlockCollisions(this, box.expandTowards(0.0, -reach, 0.0)),
+                -reach);
     }
 
     @Override

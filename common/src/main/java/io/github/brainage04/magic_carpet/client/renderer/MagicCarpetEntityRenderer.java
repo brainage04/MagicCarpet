@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.brainage04.magic_carpet.MagicCarpet;
 import io.github.brainage04.magic_carpet.client.model.MagicCarpetEntityModel;
-import io.github.brainage04.magic_carpet.client.model.MagicCarpetPose;
 import io.github.brainage04.magic_carpet.client.renderer.state.MagicCarpetEntityRenderState;
 import io.github.brainage04.magic_carpet.entity.custom.CarpetTier;
 import io.github.brainage04.magic_carpet.entity.custom.MagicCarpetEntity;
@@ -125,11 +124,10 @@ public class MagicCarpetEntityRenderer
         super.submit(state, matrices, queue, cameraState);
     }
 
-    /** Turns and tilts the model, and lifts it so that the tilt keeps it above the ground. */
+    /** Turns and tilts the model around the carpet's position. */
     public static void turnAndTilt(
             final PoseStack matrices, final MagicCarpetEntityRenderState state) {
         // DO NOT CHANGE THE ORDER OF THESE STATEMENTS
-        matrices.translate(0.0F, MagicCarpetPose.tiltLift(state.pitch, state.roll), 0.0F);
         matrices.rotateDegrees(Axis.YP, MODEL_YAW_OFFSET - state.yaw);
         matrices.rotateDegrees(Axis.XP, state.pitch);
         matrices.rotateDegrees(Axis.ZP, state.roll);
