@@ -36,6 +36,9 @@ class MagicCarpetModelGeometryTest {
     private static final float MAX_RING_STEP = 24.0F / BLOCK_SCALE;
     private static final float EPSILON = 1.0E-4F;
     private static final float END_NORMAL_THRESHOLD = 0.5F;
+    private static final int CURLS_AND_TASSELS = 3;
+    private static final float OLD_AGE_TICKS = 5000.0F;
+    private static final float MAX_SMOOTH_STEP = 0.01F;
     private static final float TEST_AGE_TICKS = 20.0F;
     private static final float TEST_SPEED = 1.0F;
     private static final int QUAD_VERTICES = 4;
@@ -165,10 +168,41 @@ class MagicCarpetModelGeometryTest {
         }
     }
 
+    /** A datapack can give any tier any shape, so each tier's texture must cover every part. */
     @Test
-    void legendaryCurlAndBodySampleOpaqueTexels() throws IOException {
-        final BufferedImage texture = loadTexture("legendary_magic_carpet.png");
-        final List<Quad> quads = renderAllQuads(3, 0.0F, 0.0F);
+    void everyTierSamplesOpaqueTexelsInEveryShape() throws IOException {
+        for (String tier : List.of("basic", "advanced", "legendary")) {
+            final String name = tier + "_magic_carpet.png";
+            final BufferedImage texture = loadTexture(name);
+            for (int shape = 0; shape < SHAPE_COUNT; shape++) {
+                assertSamplesOpaqueTexels(texture, name + " in shape " + shape, shape);
+            }
+        }
+    }
+
+    /**
+     * A carpet that has existed for minutes speeds up and slows down as smoothly as a new one: a
+     * small change of speed within one frame moves no vertex far.
+     */
+    @Test
+    void anOldCarpetDoesNotJumpWhenItsSpeedChanges() {
+        final List<Quad> before = renderAllQuads(CURLS_AND_TASSELS, OLD_AGE_TICKS, 0.5F);
+        final List<Quad> after = renderAllQuads(CURLS_AND_TASSELS, OLD_AGE_TICKS, 0.51F);
+        assertEquals(before.size(), after.size());
+        for (int i = 0; i < before.size(); i++) {
+            for (int vertex = 0; vertex < QUAD_VERTICES; vertex++) {
+                final float moved =
+                        before.get(i).points()[vertex].distance(after.get(i).points()[vertex]);
+                assertTrue(
+                        moved < MAX_SMOOTH_STEP,
+                        before.get(i).name() + " jumps " + moved + " blocks in one frame");
+            }
+        }
+    }
+
+    private static void assertSamplesOpaqueTexels(
+            final BufferedImage texture, final String name, final int shape) {
+        final List<Quad> quads = renderAllQuads(shape, 0.0F, 0.0F);
         assertFalse(quads.isEmpty());
         for (Quad quad : quads) {
             float minU = Float.MAX_VALUE;
@@ -197,7 +231,8 @@ class MagicCarpetModelGeometryTest {
                                     + x
                                     + ","
                                     + y
-                                    + ") in legendary_magic_carpet.png");
+                                    + ") of "
+                                    + name);
                 }
             }
         }
