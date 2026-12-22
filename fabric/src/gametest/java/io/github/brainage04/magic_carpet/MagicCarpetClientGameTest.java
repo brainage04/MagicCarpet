@@ -26,7 +26,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-@SuppressWarnings("UnstableApiUsage")
+@SuppressWarnings("UnstableApiUsage") // Fabric's GameTest API is marked unstable
 public final class MagicCarpetClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {

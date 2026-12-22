@@ -111,7 +111,7 @@ import org.jetbrains.annotations.Nullable;
  * Overworld biomes without recorder HUD overlays, locator bars, chat messages, or flat test
  * platforms.
  */
-@SuppressWarnings("UnstableApiUsage")
+@SuppressWarnings("UnstableApiUsage") // Fabric's GameTest API is marked unstable
 public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final String OUTPUT_DIR_PROPERTY = "magic_carpet.gallery.outputDir";
     private static final String ROSTER_FILE_PROPERTY = "magic_carpet.gallery.rosterFile";
@@ -707,7 +707,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                             final Field lookupField =
                                     PlayerInfo.class.getDeclaredField("skinLookup");
                             lookupField.setAccessible(true);
-                            @SuppressWarnings("unchecked")
+                            @SuppressWarnings("unchecked") // getDeclaredField is checked just above
                             final Supplier<PlayerSkin> original =
                                     (Supplier<PlayerSkin>) lookupField.get(info);
                             final Supplier<PlayerSkin> slimSupplier =

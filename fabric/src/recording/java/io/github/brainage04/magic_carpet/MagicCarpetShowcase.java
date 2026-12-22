@@ -76,7 +76,7 @@ import org.jetbrains.annotations.Nullable;
  * place it, put the player and a carpet in position before a stage's caption, and assert what the
  * camera cannot prove.
  */
-@SuppressWarnings("UnstableApiUsage")
+@SuppressWarnings("UnstableApiUsage") // Fabric's GameTest API is marked unstable
 public final class MagicCarpetShowcase {
     private static final int FLOOR_Y = 100;
     private static final int STAND_Y = FLOOR_Y + 1;

@@ -160,7 +160,7 @@ public class MagicCarpetEntity extends VehicleEntity {
         this.collectAdditionalPassengers();
 
         if (this.hasControllingPassenger()) {
-            //noinspection DataFlowIssue - should be obvious why
+            //noinspection DataFlowIssue -- hasControllingPassenger() was just checked
             this.setYRot(this.getControllingPassenger().getYRot());
         }
     }
