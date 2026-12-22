@@ -50,6 +50,7 @@ public final class MagicCarpetClientGameTest implements FabricClientGameTest {
                     context.runOnClient(MagicCarpetClientGameTest::verifyTierModels);
                     context.runOnClient(client -> verifyAnimation());
                     context.runOnClient(MagicCarpetClientGameTest::verifyLevelsOutForPlatform);
+                    context.runOnClient(MagicCarpetClientGameTest::verifyLevelsOutForDive);
                     MagicCarpetShowcase.film(context, server);
                 });
     }
@@ -183,6 +184,37 @@ public final class MagicCarpetClientGameTest implements FabricClientGameTest {
         if (steepest < 10) {
             throw new AssertionError("The carpet never tilted in free air: " + steepest);
         }
+    }
+
+    /** A carpet in level flight just above a floor that dives at once stays above the floor. */
+    private static void verifyLevelsOutForDive(final Minecraft client) {
+        final BlockPos start = client.player.blockPosition().above(20);
+        final List<BlockPos> floor =
+                BlockPos.betweenClosedStream(start.offset(-3, 0, -3), start.offset(3, 0, 40))
+                        .map(BlockPos::immutable)
+                        .toList();
+        floor.forEach(pos -> client.level.setBlock(pos, Blocks.STONE.defaultBlockState(), 0));
+        for (double height : new double[] {0.3, 0.5, 1, 2, 4}) {
+            final MagicCarpetEntity carpet =
+                    ModEntities.legendary().create(client.level, EntitySpawnReason.COMMAND);
+            final double speed = carpet.tier().maxSpeed();
+            carpet.setPos(start.getX() + 0.5, start.getY() + 1 + height, start.getZ());
+            double gap = height;
+            for (int tick = 0; tick < 14; tick++) {
+                final double sink = tick < 9 ? 0 : Math.min(gap, speed / 2);
+                gap -= sink;
+                carpet.setOldPosAndRot();
+                carpet.setPos(carpet.position().add(0, -sink, speed));
+                carpet.tick();
+                final double drop =
+                        CarpetMotion.tiltReach(carpet.renderPitch, carpet.renderRoll, 0);
+                if (drop > gap + 0.01) {
+                    throw new AssertionError(
+                            "A dive from " + height + " puts the edge " + (drop - gap) + " under");
+                }
+            }
+        }
+        floor.forEach(pos -> client.level.setBlock(pos, Blocks.AIR.defaultBlockState(), 0));
     }
 
     /** The idle hover and the flight ripple must differ, and the animation must not accumulate. */

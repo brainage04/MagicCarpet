@@ -200,7 +200,8 @@ public class MagicCarpetEntity extends VehicleEntity {
         final float easedPitch = Mth.lerp(MOTION_EASING, this.renderPitch, pitch);
         final float easedRoll = Mth.lerp(MOTION_EASING, this.renderRoll, roll);
         final double reach =
-                CarpetMotion.tiltReach(easedPitch, easedRoll, Math.max(0.0, -movement.y));
+                CarpetMotion.tiltReach(
+                        easedPitch, easedRoll, CarpetMotion.MAX_VERTICAL_SHARE * maxSpeed);
         final float share = CarpetMotion.tiltShare(reach, this.groundGap(movement, reach));
         this.renderPitch =
                 Mth.approach(this.renderPitch, easedPitch * share, CarpetMotion.MAX_TILT_STEP);

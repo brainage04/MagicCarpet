@@ -18,7 +18,7 @@ public final class CarpetMotion {
     private static final float CLIMB_PITCH = 15.0F;
     private static final float LEVEL_FLIGHT_PITCH = 30.0F;
     private static final float VERTICAL_PITCH_RANGE = 30.0F;
-    private static final float MAX_VERTICAL_SHARE = 0.50F;
+    static final float MAX_VERTICAL_SHARE = 0.50F;
 
     private CarpetMotion() {}
 
@@ -96,7 +96,7 @@ public final class CarpetMotion {
     /**
      * The blocks of space a carpet tilted by {@code pitch} and {@code roll} degrees needs below it:
      * enough for its lowest edge, and enough to level out by {@link #MAX_TILT_STEP} a tick before
-     * it lands when it sinks by {@code descent} blocks a tick.
+     * it lands even when it starts to sink by {@code descent} blocks a tick at once.
      */
     public static double tiltReach(final float pitch, final float roll, final double descent) {
         final double drop =
