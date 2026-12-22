@@ -15,7 +15,8 @@ public final class MagicCarpetPose {
     public static final float BLOCK_SCALE = 16.0F;
     public static final float SPEED_CALM_REDUCTION = 0.6F;
 
-    private static final float HOVER_HEIGHT = 1.0F;
+    private static final float HOVER_HEIGHT = 2.0F;
+    private static final float HALF_WIDTH = 12.0F;
     private static final float BOB_AMPLITUDE = 0.5F;
     private static final float BOB_FREQUENCY = 0.1F;
     private static final float ROLL_AMPLITUDE = 0.03F;
@@ -56,6 +57,16 @@ public final class MagicCarpetPose {
                                     * Mth.sin(z * RIPPLE_SPATIAL_FREQUENCY - ripplePhase)
                             + FLIGHT_TAIL_LIFT * speed * along * along;
         }
+    }
+
+    /**
+     * How many blocks a carpet tilted by {@code pitch} and {@code roll} degrees is drawn higher, so
+     * that its low edge stays above the ground it flies along.
+     */
+    public static float tiltLift(final float pitch, final float roll) {
+        return (-FRONT_Z * Math.abs(Mth.sin(pitch * Mth.DEG_TO_RAD))
+                        + HALF_WIDTH * Math.abs(Mth.sin(roll * Mth.DEG_TO_RAD)))
+                / BLOCK_SCALE;
     }
 
     public float[] heights() {

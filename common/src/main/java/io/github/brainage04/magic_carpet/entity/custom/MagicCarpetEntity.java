@@ -58,6 +58,9 @@ public class MagicCarpetEntity extends VehicleEntity {
      */
     private static final float MOTION_EASING = 0.25F;
 
+    /** Fast enough to follow the mouse, slow enough to show the turn when a rider gets on. */
+    private static final float MAX_TURN_PER_TICK = 20.0F;
+
     private Input input = Input.EMPTY;
 
     public float prevRenderPitch;
@@ -149,6 +152,8 @@ public class MagicCarpetEntity extends VehicleEntity {
 
     @Override
     public void tick() {
+        // The client's interpolation turns the carpet towards the server's older yaw in super.tick
+        final float yawBefore = this.getYRot();
         super.tick();
 
         if (this.isLocalInstanceAuthoritative()) {
@@ -166,7 +171,8 @@ public class MagicCarpetEntity extends VehicleEntity {
 
         if (this.hasControllingPassenger()) {
             //noinspection DataFlowIssue -- hasControllingPassenger() was just checked
-            this.setYRot(this.getControllingPassenger().getYRot());
+            final float riderYaw = this.getControllingPassenger().getYRot();
+            this.setYRot(Mth.approachDegrees(yawBefore, riderYaw, MAX_TURN_PER_TICK));
         }
     }
 

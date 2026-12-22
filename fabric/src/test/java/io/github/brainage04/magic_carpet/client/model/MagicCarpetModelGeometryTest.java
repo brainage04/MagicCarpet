@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.brainage04.magic_carpet.client.renderer.MagicCarpetEntityRenderer;
 import io.github.brainage04.magic_carpet.client.renderer.state.MagicCarpetEntityRenderState;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -41,6 +42,9 @@ class MagicCarpetModelGeometryTest {
     private static final float MAX_SMOOTH_STEP = 0.01F;
     private static final float TEST_AGE_TICKS = 20.0F;
     private static final float TEST_SPEED = 1.0F;
+    private static final float MAX_PITCH = 15.0F;
+    private static final float MAX_ROLL = 12.0F;
+    private static final int GROUND_TEST_TICKS = 200;
     private static final int QUAD_VERTICES = 4;
     private static final float KEY_PRECISION = 1.0E4F;
     private static final int ALPHA_SHIFT = 24;
@@ -198,6 +202,62 @@ class MagicCarpetModelGeometryTest {
                         before.get(i).name() + " jumps " + moved + " blocks in one frame");
             }
         }
+    }
+
+    /**
+     * A carpet flown along the ground at any tilt stays above it, curls included. Tassels are left
+     * out because loose threads may brush the ground.
+     */
+    @Test
+    void aTiltedCarpetStaysAboveTheGround() {
+        final MagicCarpetEntityModel model =
+                new MagicCarpetEntityModel(
+                        MagicCarpetEntityModel.createBodyLayer(false, true).bakeRoot());
+        final MagicCarpetEntityRenderState state = new MagicCarpetEntityRenderState();
+        for (float speed : new float[] {0.0F, 0.5F, 1.0F}) {
+            for (float pitch : new float[] {-MAX_PITCH, 0.0F, MAX_PITCH}) {
+                for (float roll : new float[] {-MAX_ROLL, 0.0F, MAX_ROLL}) {
+                    for (int age = 0; age < GROUND_TEST_TICKS; age++) {
+                        state.speed = speed;
+                        state.pitch = pitch;
+                        state.roll = roll;
+                        state.ageInTicks = age;
+                        state.flightTime = age * speed;
+                        final float lowest = lowestPoint(model, state);
+                        assertTrue(
+                                lowest > 0.0F,
+                                "speed "
+                                        + speed
+                                        + ", pitch "
+                                        + pitch
+                                        + ", roll "
+                                        + roll
+                                        + ", age "
+                                        + age
+                                        + " is drawn at "
+                                        + lowest);
+                    }
+                }
+            }
+        }
+    }
+
+    private static float lowestPoint(
+            final MagicCarpetEntityModel model, final MagicCarpetEntityRenderState state) {
+        model.setupAnim(state);
+        final Recorder recorder = new Recorder();
+        final PoseStack matrices = new PoseStack();
+        MagicCarpetEntityRenderer.turnAndTilt(matrices, state);
+        model.renderToBuffer(matrices, recorder, 0, 0, -1);
+        MagicCarpetEntityModel.transformBody(matrices, state.pose);
+        model.renderBody(matrices.last(), recorder, state.pose, 0, 0, -1);
+        float lowest = Float.MAX_VALUE;
+        for (Quad quad : recorder.quads) {
+            for (Vector3f point : quad.points()) {
+                lowest = Math.min(lowest, point.y());
+            }
+        }
+        return lowest;
     }
 
     private static void assertSamplesOpaqueTexels(

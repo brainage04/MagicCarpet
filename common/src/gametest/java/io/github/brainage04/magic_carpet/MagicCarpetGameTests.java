@@ -446,6 +446,7 @@ public final class MagicCarpetGameTests {
                 mode.updatePlayerAbilities(player.getAbilities());
                 player.setPos(helper.absoluteVec(new Vec3(3.5, 3, 3.5)));
                 player.setXRot(90);
+                player.setYRot(135);
                 final ItemStack held = new ItemStack(items[tier], 2);
                 held.set(DataComponents.CUSTOM_NAME, Component.literal("Flying rug"));
                 player.setItemInHand(InteractionHand.MAIN_HAND, held);
@@ -466,6 +467,11 @@ public final class MagicCarpetGameTests {
                 assertTrue(
                         Component.literal("Flying rug").equals(placed.getFirst().getCustomName()),
                         "Placement must preserve the item's name");
+                assertNear(
+                        135,
+                        placed.getFirst().getYRot(),
+                        0.01,
+                        "A placed carpet must face the way its player looks");
                 assertNear(
                         mode == GameType.CREATIVE ? 2 : 1,
                         held.getCount(),
@@ -567,6 +573,17 @@ public final class MagicCarpetGameTests {
                     carpet.getZ() > origin.z,
                     "Player's input must move the carpet with a mob aboard");
             assertTrue(sheep.getVehicle() == carpet, "Taking control must not eject the mob");
+            rider.setYRot(180);
+            carpet.tick();
+            final float turned = Math.abs(carpet.getYRot());
+            assertTrue(
+                    turned > 0 && turned < 45,
+                    "A carpet facing away must start turning without a snap, turned " + turned);
+            for (int tick = 0; tick < 20; tick++) {
+                carpet.tick();
+            }
+            assertNear(
+                    180, Math.abs(carpet.getYRot()), 0.01, "The carpet must face its rider's way");
             rider.stopRiding();
             assertTrue(
                     carpet.getControllingPassenger() == sheep,
