@@ -1,5 +1,6 @@
 package io.github.brainage04.magic_carpet;
 
+import io.github.brainage04.magic_carpet.gametest.ServerGameTest;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.JsonOps;
@@ -63,6 +64,7 @@ import net.minecraft.world.phys.Vec3;
 public final class MagicCarpetGameTests {
     private MagicCarpetGameTests() {}
 
+    @ServerGameTest
     public static void sustainedMovement(final GameTestHelper helper) {
         final ServerPlayer rider = mockRider(helper);
         try {
@@ -129,6 +131,7 @@ public final class MagicCarpetGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest
     public static void passengersAndFallDamage(final GameTestHelper helper) {
         final MagicCarpetEntity carpet =
                 ModEntities.basic().create(helper.getLevel(), EntitySpawnReason.COMMAND);
@@ -156,6 +159,7 @@ public final class MagicCarpetGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest
     public static void collision(final GameTestHelper helper) {
         final BlockPos wall = new BlockPos(4, 2, 4);
         helper.setBlock(wall, Blocks.STONE);
@@ -181,6 +185,7 @@ public final class MagicCarpetGameTests {
      * reads the entry named like its entity type, a datapack file in the documented format parses,
      * and a top speed of 0 is refused.
      */
+    @ServerGameTest
     public static void tierData(final GameTestHelper helper) {
         final Registry<CarpetTier> tiers =
                 helper.getLevel().registryAccess().lookupOrThrow(CarpetTier.REGISTRY);
@@ -296,6 +301,7 @@ public final class MagicCarpetGameTests {
      * the same jar on both sides the client knows the mod's pack and reads its own copies of these
      * files instead of the sent contents (RegistrySynchronization.java:51-56, canSkipContents).
      */
+    @ServerGameTest
     public static void tierCodecRoundTrip(final GameTestHelper helper) {
         final RegistryAccess registries = helper.getLevel().registryAccess();
         final RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
@@ -355,6 +361,7 @@ public final class MagicCarpetGameTests {
         carpet.discard();
     }
 
+    @ServerGameTest
     public static void crafting(final GameTestHelper helper) {
         final Item wool =
                 BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace("red_wool"));
@@ -434,6 +441,7 @@ public final class MagicCarpetGameTests {
                 "Crafting must produce one " + result);
     }
 
+    @ServerGameTest
     public static void placement(final GameTestHelper helper) {
         final Item[] items = {ModItems.basic(), ModItems.advanced(), ModItems.legendary()};
         final EntityType<?>[] types = {
@@ -499,6 +507,7 @@ public final class MagicCarpetGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest
     public static void persistenceAndDrops(final GameTestHelper helper) {
         final EntityType<?>[] types = {
             ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary()
@@ -553,6 +562,7 @@ public final class MagicCarpetGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest
     public static void playerTakesControl(final GameTestHelper helper) {
         final ServerPlayer rider = mockRider(helper);
         final MagicCarpetEntity carpet =
@@ -592,6 +602,7 @@ public final class MagicCarpetGameTests {
      * carpet reads a sneaking player's click as "use what is in my hand", its own interaction
      * passes, and nothing is boarded.
      */
+    @ServerGameTest
     public static void mountRequiresAPlainUse(final GameTestHelper helper) {
         final MagicCarpetEntity carpet =
                 ModEntities.basic().create(helper.getLevel(), EntitySpawnReason.COMMAND);
@@ -625,6 +636,7 @@ public final class MagicCarpetGameTests {
      * slows tick by tick, and comes to rest. Being slower to stop is what he asked for; stopping is
      * what keeps it from drifting forever.
      */
+    @ServerGameTest
     public static void releasedKeysCoastToAStop(final GameTestHelper helper) {
         final ServerPlayer rider = mockRider(helper);
         final MagicCarpetEntity carpet =
@@ -681,6 +693,7 @@ public final class MagicCarpetGameTests {
      * access: otherwise the test gets a barrier ceiling 8 blocks above its floor
      * (TestInstanceBlockEntity.java:379-393 in 26.3).
      */
+    @ServerGameTest(skyAccess = true)
     public static void survivalRiderLandsWithoutFallDamage(final GameTestHelper helper) {
         final BlockPos floor = new BlockPos(3, 1, 3);
         placeFloor(helper, floor);
@@ -776,6 +789,7 @@ public final class MagicCarpetGameTests {
      * damage for the height between the dismount point and the ground. Needs sky access, like
      * {@link #survivalRiderLandsWithoutFallDamage}.
      */
+    @ServerGameTest(skyAccess = true)
     public static void midAirDismountTakesFallDamage(final GameTestHelper helper) {
         final BlockPos floor = new BlockPos(3, 1, 3);
         placeFloor(helper, floor);
@@ -821,6 +835,7 @@ public final class MagicCarpetGameTests {
      * falling with no carpet under it does pay the statistic. Needs sky access, like {@link
      * #survivalRiderLandsWithoutFallDamage}.
      */
+    @ServerGameTest(skyAccess = true)
     public static void landingAddsNoDistanceFallenStatistic(final GameTestHelper helper) {
         final BlockPos floor = new BlockPos(3, 1, 3);
         placeFloor(helper, floor);
@@ -884,6 +899,7 @@ public final class MagicCarpetGameTests {
      * fall sound, the one a landing that hurts by more than four plays (LivingEntity.java:1683,
      * Player.java:1492). Needs sky access, like {@link #survivalRiderLandsWithoutFallDamage}.
      */
+    @ServerGameTest(skyAccess = true)
     public static void landingPlaysNoFallSound(final GameTestHelper helper) {
         final BlockPos floor = new BlockPos(3, 1, 3);
         placeFloor(helper, floor);

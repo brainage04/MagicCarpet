@@ -11,7 +11,7 @@
 			"io.github.brainage04.magic_carpet.MagicCarpetVanillaServerClientGameTest"
 		],
 		"fabric-gametest": [
-			"io.github.brainage04.magic_carpet.MagicCarpetGameTest"
+			"io.github.brainage04.magic_carpet.gametest.FabricServerGameTests"
 		]
 	},
 	"depends": {
