@@ -160,3 +160,9 @@ tasks.register('captureGallery', NaturalGalleryProductionRunTask) {
 	)
 	programArgs.addAll('--username', galleryUsername)
 }
+
+publishMods {
+	curseforge {
+		requires("fabric-api")
+	}
+}
