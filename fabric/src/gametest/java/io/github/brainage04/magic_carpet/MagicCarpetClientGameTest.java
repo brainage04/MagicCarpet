@@ -159,5 +159,10 @@ public final class MagicCarpetClientGameTest implements FabricClientGameTest {
         if (root.getChild("carpet").getChild("segment_7").y != flying) {
             throw new AssertionError("Animation must not accumulate offsets between frames");
         }
+        state.flightTime = 1;
+        model.setupAnim(state);
+        if (root.getChild("carpet").getChild("segment_7").y == flying) {
+            throw new AssertionError("Time in flight must move the ripple along the carpet");
+        }
     }
 }

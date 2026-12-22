@@ -69,6 +69,11 @@ public class MagicCarpetEntity extends VehicleEntity {
 
     public float animationSpeed;
 
+    public float prevFlightTime;
+
+    /** The ticks this carpet has flown, each counted by its share of the top speed. */
+    public float flightTime;
+
     private Vec3 drawnMovement = Vec3.ZERO;
 
     private @Nullable CarpetTier tier;
@@ -302,6 +307,8 @@ public class MagicCarpetEntity extends VehicleEntity {
         final float target =
                 (float) Math.min(movement.horizontalDistance() / this.tier().maxSpeed(), 1.0);
         this.animationSpeed += (target - this.animationSpeed) * MOTION_EASING;
+        this.prevFlightTime = this.flightTime;
+        this.flightTime += this.animationSpeed;
     }
 
     private void spawnAmbientParticles() {

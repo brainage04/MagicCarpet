@@ -42,6 +42,8 @@ PALETTES = {
         "cord": "plain",
         "edge": [rgb("#4f0b1b"), rgb("#5a0e1f")],
         "edge_line": rgb("#300c1a"),
+        "tassel": [rgb("#e8b344"), rgb("#a1671e")],
+        "tassel_tip": rgb("#ffe590"),
     },
     "advanced": {
         "dark": rgb("#0c1426"),
@@ -216,6 +218,7 @@ def cord(p, along, across, width):
 
 
 def paint(tier):
+    """Paints every optional part for every tier, because a datapack can turn tassels and curls on for any of them."""
     p = PALETTES[tier]
     tex = Texture()
 
@@ -239,31 +242,29 @@ def paint(tier):
     tex.box(56, 40, 16, 1, 4, up=lambda x, z: design(p, 8 + x, z),
             sides=lambda col, row: p["dark"] if row == 0 else p["field"][0])
 
-    if TASSELS[tier]:
-        # 1x1x3 at (44, 40): striped cord with pale tips on the end faces
-        def tassel_side(col, row):
-            # WEST [0,6) NORTH [6,8) EAST [8,14) SOUTH [14,16) art pixels
-            if 6 <= col < 8 or col >= 14:
-                return p["tassel_tip"]
-            return p["tassel"][(col // 2) % 2]
+    # 1x1x3 at (44, 40): striped cord with pale tips on the end faces
+    def tassel_side(col, row):
+        # WEST [0,6) NORTH [6,8) EAST [8,14) SOUTH [14,16) art pixels
+        if 6 <= col < 8 or col >= 14:
+            return p["tassel_tip"]
+        return p["tassel"][(col // 2) % 2]
 
-        tex.box(44, 40, 1, 1, 3, up=lambda x, z: p["tassel"][(z // 2) % 2], sides=tassel_side)
+    tex.box(44, 40, 1, 1, 3, up=lambda x, z: p["tassel"][(z // 2) % 2], sides=tassel_side)
 
-    if CURLS[tier]:
-        # corner flap 4x1x3 at (68, 0) shows the left front corner behind the roll (the roll covers
-        # the front 1 texture unit so the two never share a plane); the right flap is mirrored
-        def flap(x, z):
-            dz = z + 2
-            if x < 4 or dz < 4:
-                return cord(p, dz if x < 4 else x, min(x, dz), 4)
-            return design(p, x, dz)
+    # corner flap 4x1x3 at (68, 0) shows the left front corner behind the roll (the roll covers
+    # the front 1 texture unit so the two never share a plane). The right flap is mirrored
+    def flap(x, z):
+        dz = z + 2
+        if x < 4 or dz < 4:
+            return cord(p, dz if x < 4 else x, min(x, dz), 4)
+        return design(p, x, dz)
 
-        tex.box(68, 0, 4, 1, 3, up=flap, sides=lambda col, row: p["edge"][0])
-        # roll 4x2x2 at (68, 5): the rolled-up tip, banded with the glowing thread
-        tex.box(68, 5, 4, 2, 2,
-                up=lambda x, z: p["edge_line"] if x % 4 < 2 else p["edge"][0],
-                down=lambda x, z: p["edge"][0],
-                sides=lambda col, row: p["edge_line"] if col % 4 < 2 else p["edge"][1])
+    tex.box(68, 0, 4, 1, 3, up=flap, sides=lambda col, row: p["edge"][0])
+    # roll 4x2x2 at (68, 5): the rolled-up tip, banded with the glowing thread
+    tex.box(68, 5, 4, 2, 2,
+            up=lambda x, z: p["edge_line"] if x % 4 < 2 else p["edge"][0],
+            down=lambda x, z: p["edge"][0],
+            sides=lambda col, row: p["edge_line"] if col % 4 < 2 else p["edge"][1])
 
     return tex
 

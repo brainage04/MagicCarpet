@@ -2,12 +2,14 @@ package io.github.brainage04.magic_carpet.client;
 
 import io.github.brainage04.magic_carpet.MagicCarpet;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ContainerComponent;
 
 /**
  * Neither loader stops a client with MagicCarpet from joining a server without it: Fabric's
@@ -45,7 +47,24 @@ public final class ServerSupport {
                         .equals(MagicCarpet.MOD_ID);
     }
 
+    /**
+     * Whether the server cannot decode {@code stack}: it is a carpet, or a container such as a
+     * shulker box or a bundle with a carpet anywhere inside.
+     */
     public static boolean isUnknownToServer(final ItemStack stack) {
-        return isMagicCarpetItem(stack) && !serverHasMagicCarpet();
+        return !serverHasMagicCarpet() && holdsMagicCarpetItem(stack);
+    }
+
+    private static boolean holdsMagicCarpetItem(final ItemStack stack) {
+        if (isMagicCarpetItem(stack)) {
+            return true;
+        }
+        for (TypedDataComponent<?> component : stack.getComponents()) {
+            if (component.value() instanceof ContainerComponent<?> contents
+                    && contents.itemCopies().anyMatch(ServerSupport::holdsMagicCarpetItem)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

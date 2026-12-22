@@ -184,6 +184,7 @@ public class MagicCarpetEntityRenderer
         state.pitch = Mth.rotLerp(tickDelta, entity.prevRenderPitch, entity.renderPitch);
         state.roll = Mth.rotLerp(tickDelta, entity.prevRenderRoll, entity.renderRoll);
         state.speed = Mth.lerp(tickDelta, entity.prevAnimationSpeed, entity.animationSpeed);
+        state.flightTime = Mth.lerp(tickDelta, entity.prevFlightTime, entity.flightTime);
         state.animationOffset =
                 (entity.getId() * ANIMATION_OFFSET_MULTIPLIER) % ANIMATION_OFFSET_PERIOD;
         state.pose.set(state);
