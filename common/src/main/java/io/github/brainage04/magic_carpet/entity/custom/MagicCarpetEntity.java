@@ -201,20 +201,26 @@ public class MagicCarpetEntity extends VehicleEntity {
         final float easedRoll = Mth.lerp(MOTION_EASING, this.renderRoll, roll);
         final double reach =
                 CarpetMotion.tiltReach(easedPitch, easedRoll, Math.max(0.0, -movement.y));
-        final float share = CarpetMotion.tiltShare(reach, this.groundGap(reach));
+        final float share = CarpetMotion.tiltShare(reach, this.groundGap(movement, reach));
         this.renderPitch =
                 Mth.approach(this.renderPitch, easedPitch * share, CarpetMotion.MAX_TILT_STEP);
         this.renderRoll =
                 Mth.approach(this.renderRoll, easedRoll * share, CarpetMotion.MAX_TILT_STEP);
     }
 
-    /** How far the carpet could sink before it touches a block, up to {@code reach} blocks. */
-    private double groundGap(final double reach) {
-        final AABB box = this.getBoundingBox();
+    /**
+     * The space below the carpet, up to {@code reach} blocks: the least it has on its way during
+     * the ticks it needs to level out from its largest tilt.
+     */
+    private double groundGap(final Vec3 movement, final double reach) {
+        final double ticksToLevel = MAX_TILT_PITCH / CarpetMotion.MAX_TILT_STEP;
+        final AABB path =
+                this.getBoundingBox()
+                        .expandTowards(movement.x * ticksToLevel, 0.0, movement.z * ticksToLevel);
         return -Shapes.collide(
                 Direction.Axis.Y,
-                box,
-                this.level().getBlockCollisions(this, box.expandTowards(0.0, -reach, 0.0)),
+                path,
+                this.level().getBlockCollisions(this, path.expandTowards(0.0, -reach, 0.0)),
                 -reach);
     }
 

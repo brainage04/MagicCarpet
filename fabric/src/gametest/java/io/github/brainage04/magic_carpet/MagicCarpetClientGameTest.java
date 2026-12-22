@@ -5,6 +5,7 @@ import io.github.brainage04.magic_carpet.client.model.MagicCarpetEntityModel;
 import io.github.brainage04.magic_carpet.client.renderer.MagicCarpetEntityRenderer;
 import io.github.brainage04.magic_carpet.client.renderer.state.MagicCarpetEntityRenderState;
 import io.github.brainage04.magic_carpet.entity.ModEntities;
+import io.github.brainage04.magic_carpet.entity.custom.CarpetMotion;
 import io.github.brainage04.magic_carpet.entity.custom.CarpetTier;
 import io.github.brainage04.magic_carpet.entity.custom.MagicCarpetEntity;
 import io.github.brainage04.magic_carpet.item.ModItems;
@@ -17,14 +18,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.player.inventory.Hotbar;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 
 @SuppressWarnings("UnstableApiUsage") // Fabric's GameTest API is marked unstable
 public final class MagicCarpetClientGameTest implements FabricClientGameTest {
@@ -45,6 +49,7 @@ public final class MagicCarpetClientGameTest implements FabricClientGameTest {
                             MagicCarpetClientGameTest::verifyCreativeOnServerWithMagicCarpet);
                     context.runOnClient(MagicCarpetClientGameTest::verifyTierModels);
                     context.runOnClient(client -> verifyAnimation());
+                    context.runOnClient(MagicCarpetClientGameTest::verifyLevelsOutForPlatform);
                     MagicCarpetShowcase.film(context, server);
                 });
     }
@@ -138,6 +143,45 @@ public final class MagicCarpetClientGameTest implements FabricClientGameTest {
                     curls
                             ? "The " + tier + " must have curled corners"
                             : "The " + tier + " must not have curled corners");
+        }
+    }
+
+    /**
+     * A carpet at full speed that crosses onto a platform just below it is level enough by then to
+     * stay above it, and gets there without a snap.
+     */
+    private static void verifyLevelsOutForPlatform(final Minecraft client) {
+        final BlockPos start = client.player.blockPosition().above(20);
+        final List<BlockPos> platform =
+                BlockPos.betweenClosedStream(start.offset(-2, 0, 18), start.offset(2, 0, 28))
+                        .map(BlockPos::immutable)
+                        .toList();
+        platform.forEach(pos -> client.level.setBlock(pos, Blocks.STONE.defaultBlockState(), 0));
+        final MagicCarpetEntity carpet =
+                ModEntities.legendary().create(client.level, EntitySpawnReason.COMMAND);
+        final double height = 0.05;
+        carpet.setPos(start.getX() + 0.5, start.getY() + 1 + height, start.getZ() - 10);
+        float steepest = 0;
+        for (int tick = 0; tick < 15; tick++) {
+            final float before = carpet.renderPitch;
+            carpet.setOldPosAndRot();
+            carpet.setPos(carpet.position().add(0, 0, carpet.tier().maxSpeed()));
+            carpet.tick();
+            steepest = Math.max(steepest, Math.abs(carpet.renderPitch));
+            if (Math.abs(carpet.renderPitch - before) > CarpetMotion.MAX_TILT_STEP + 0.01F) {
+                throw new AssertionError("The tilt snapped to " + carpet.renderPitch);
+            }
+            final boolean above =
+                    !client.level.noCollision(
+                            carpet, carpet.getBoundingBox().move(0, -2 * height, 0));
+            final double drop = CarpetMotion.tiltReach(carpet.renderPitch, carpet.renderRoll, 0);
+            if (above && drop > height + 0.01) {
+                throw new AssertionError("The edge is " + drop + " blocks down over the platform");
+            }
+        }
+        platform.forEach(pos -> client.level.setBlock(pos, Blocks.AIR.defaultBlockState(), 0));
+        if (steepest < 10) {
+            throw new AssertionError("The carpet never tilted in free air: " + steepest);
         }
     }
 
