@@ -159,8 +159,7 @@ public final class MagicCarpetBodyMesh {
                         heightAt(heights, quad.zTo - MagicCarpetPose.FRONT_Z)
                                 - heightAt(heights, quad.zFrom - MagicCarpetPose.FRONT_Z);
                 final float length = Mth.sqrt(dz * dz + dh * dh);
-                pose.transformNormal(
-                        0.0F, quad.ny * dz / length, -quad.ny * dh / length, normal);
+                pose.transformNormal(0.0F, quad.ny * dz / length, -quad.ny * dh / length, normal);
             }
             final float[] vertices = quad.vertices;
             for (int i = 0; i < vertices.length; i += VERTEX_FLOATS) {
@@ -204,9 +203,26 @@ public final class MagicCarpetBodyMesh {
             final boolean splitAtCutStep = curls && !cut;
 
             if (splitAtCutStep) {
-                addHorizontal(quads, slab, EnumSide.DOWN, -HALF_WIDTH, -CUT_HALF_WIDTH, BOTTOM, zFrom, zTo);
-                addHorizontal(quads, slab, EnumSide.DOWN, -CUT_HALF_WIDTH, CUT_HALF_WIDTH, BOTTOM, zFrom, zTo);
-                addHorizontal(quads, slab, EnumSide.DOWN, CUT_HALF_WIDTH, HALF_WIDTH, BOTTOM, zFrom, zTo);
+                addHorizontal(
+                        quads,
+                        slab,
+                        EnumSide.DOWN,
+                        -HALF_WIDTH,
+                        -CUT_HALF_WIDTH,
+                        BOTTOM,
+                        zFrom,
+                        zTo);
+                addHorizontal(
+                        quads,
+                        slab,
+                        EnumSide.DOWN,
+                        -CUT_HALF_WIDTH,
+                        CUT_HALF_WIDTH,
+                        BOTTOM,
+                        zFrom,
+                        zTo);
+                addHorizontal(
+                        quads, slab, EnumSide.DOWN, CUT_HALF_WIDTH, HALF_WIDTH, BOTTOM, zFrom, zTo);
             } else {
                 addHorizontal(quads, slab, EnumSide.DOWN, -half, half, BOTTOM, zFrom, zTo);
             }
@@ -215,9 +231,26 @@ public final class MagicCarpetBodyMesh {
 
             if (!inEndBorder) {
                 if (splitAtCutStep) {
-                    addHorizontal(quads, slab, EnumSide.UP, -INNER, -CUT_HALF_WIDTH, SLAB_TOP, zFrom, zTo);
-                    addHorizontal(quads, slab, EnumSide.UP, -CUT_HALF_WIDTH, CUT_HALF_WIDTH, SLAB_TOP, zFrom, zTo);
-                    addHorizontal(quads, slab, EnumSide.UP, CUT_HALF_WIDTH, INNER, SLAB_TOP, zFrom, zTo);
+                    addHorizontal(
+                            quads,
+                            slab,
+                            EnumSide.UP,
+                            -INNER,
+                            -CUT_HALF_WIDTH,
+                            SLAB_TOP,
+                            zFrom,
+                            zTo);
+                    addHorizontal(
+                            quads,
+                            slab,
+                            EnumSide.UP,
+                            -CUT_HALF_WIDTH,
+                            CUT_HALF_WIDTH,
+                            SLAB_TOP,
+                            zFrom,
+                            zTo);
+                    addHorizontal(
+                            quads, slab, EnumSide.UP, CUT_HALF_WIDTH, INNER, SLAB_TOP, zFrom, zTo);
                 } else {
                     addHorizontal(quads, slab, EnumSide.UP, -inner, inner, SLAB_TOP, zFrom, zTo);
                 }
@@ -225,7 +258,8 @@ public final class MagicCarpetBodyMesh {
             if (!cut) {
                 final Box left = LEFT_BORDERS[segment];
                 final Box right = RIGHT_BORDERS[segment];
-                addHorizontal(quads, left, EnumSide.UP, -HALF_WIDTH, -INNER, BORDER_TOP, zFrom, zTo);
+                addHorizontal(
+                        quads, left, EnumSide.UP, -HALF_WIDTH, -INNER, BORDER_TOP, zFrom, zTo);
                 addHorizontal(quads, right, EnumSide.UP, INNER, HALF_WIDTH, BORDER_TOP, zFrom, zTo);
                 addWall(quads, left, EnumSide.WEST, -HALF_WIDTH, SLAB_TOP, BORDER_TOP, zFrom, zTo);
                 addWall(quads, right, EnumSide.EAST, HALF_WIDTH, SLAB_TOP, BORDER_TOP, zFrom, zTo);
@@ -235,10 +269,19 @@ public final class MagicCarpetBodyMesh {
                 }
             }
             if (to <= FRONT_BORDER_END) {
-                addHorizontal(quads, curls ? CUT_FRONT_BORDER : FRONT_BORDER, EnumSide.UP, -inner, inner, BORDER_TOP, zFrom, zTo);
+                addHorizontal(
+                        quads,
+                        curls ? CUT_FRONT_BORDER : FRONT_BORDER,
+                        EnumSide.UP,
+                        -inner,
+                        inner,
+                        BORDER_TOP,
+                        zFrom,
+                        zTo);
             }
             if (from >= BACK_BORDER_START) {
-                addHorizontal(quads, BACK_BORDER, EnumSide.UP, -INNER, INNER, BORDER_TOP, zFrom, zTo);
+                addHorizontal(
+                        quads, BACK_BORDER, EnumSide.UP, -INNER, INNER, BORDER_TOP, zFrom, zTo);
             }
         }
         addEndCaps(quads, curls);
@@ -255,28 +298,132 @@ public final class MagicCarpetBodyMesh {
         final Box frontBorder = curls ? CUT_FRONT_BORDER : FRONT_BORDER;
 
         addCap(quads, frontSlab, EnumSide.NORTH, -half, half, BOTTOM, SLAB_TOP, frontZ);
-        addCap(quads, SLABS[lastSegment], EnumSide.SOUTH, -HALF_WIDTH, HALF_WIDTH, BOTTOM, SLAB_TOP, backZ);
+        addCap(
+                quads,
+                SLABS[lastSegment],
+                EnumSide.SOUTH,
+                -HALF_WIDTH,
+                HALF_WIDTH,
+                BOTTOM,
+                SLAB_TOP,
+                backZ);
         addCap(quads, frontBorder, EnumSide.NORTH, -inner, inner, SLAB_TOP, BORDER_TOP, frontZ);
         addCap(quads, BACK_BORDER, EnumSide.SOUTH, -INNER, INNER, SLAB_TOP, BORDER_TOP, backZ);
-        addCap(quads, frontBorder, EnumSide.SOUTH, -inner, inner, SLAB_TOP, BORDER_TOP, frontZ + FRONT_BORDER_END);
-        addCap(quads, BACK_BORDER, EnumSide.NORTH, -INNER, INNER, SLAB_TOP, BORDER_TOP, frontZ + BACK_BORDER_START);
-        addCap(quads, LEFT_BORDERS[lastSegment], EnumSide.SOUTH, -HALF_WIDTH, -INNER, SLAB_TOP, BORDER_TOP, backZ);
-        addCap(quads, RIGHT_BORDERS[lastSegment], EnumSide.SOUTH, INNER, HALF_WIDTH, SLAB_TOP, BORDER_TOP, backZ);
+        addCap(
+                quads,
+                frontBorder,
+                EnumSide.SOUTH,
+                -inner,
+                inner,
+                SLAB_TOP,
+                BORDER_TOP,
+                frontZ + FRONT_BORDER_END);
+        addCap(
+                quads,
+                BACK_BORDER,
+                EnumSide.NORTH,
+                -INNER,
+                INNER,
+                SLAB_TOP,
+                BORDER_TOP,
+                frontZ + BACK_BORDER_START);
+        addCap(
+                quads,
+                LEFT_BORDERS[lastSegment],
+                EnumSide.SOUTH,
+                -HALF_WIDTH,
+                -INNER,
+                SLAB_TOP,
+                BORDER_TOP,
+                backZ);
+        addCap(
+                quads,
+                RIGHT_BORDERS[lastSegment],
+                EnumSide.SOUTH,
+                INNER,
+                HALF_WIDTH,
+                SLAB_TOP,
+                BORDER_TOP,
+                backZ);
 
         if (!curls) {
-            addCap(quads, LEFT_BORDERS[0], EnumSide.NORTH, -HALF_WIDTH, -INNER, SLAB_TOP, BORDER_TOP, frontZ);
-            addCap(quads, RIGHT_BORDERS[0], EnumSide.NORTH, INNER, HALF_WIDTH, SLAB_TOP, BORDER_TOP, frontZ);
+            addCap(
+                    quads,
+                    LEFT_BORDERS[0],
+                    EnumSide.NORTH,
+                    -HALF_WIDTH,
+                    -INNER,
+                    SLAB_TOP,
+                    BORDER_TOP,
+                    frontZ);
+            addCap(
+                    quads,
+                    RIGHT_BORDERS[0],
+                    EnumSide.NORTH,
+                    INNER,
+                    HALF_WIDTH,
+                    SLAB_TOP,
+                    BORDER_TOP,
+                    frontZ);
             return;
         }
 
         final float stepZ = frontZ + MagicCarpetPose.SEGMENT_LENGTH;
-        addCap(quads, SLABS[1], EnumSide.NORTH, -HALF_WIDTH, -CUT_HALF_WIDTH, BOTTOM, SLAB_TOP, stepZ);
-        addCap(quads, SLABS[1], EnumSide.NORTH, CUT_HALF_WIDTH, HALF_WIDTH, BOTTOM, SLAB_TOP, stepZ);
-        addCap(quads, LEFT_BORDERS[1], EnumSide.NORTH, -HALF_WIDTH, -INNER, SLAB_TOP, BORDER_TOP, stepZ);
-        addCap(quads, RIGHT_BORDERS[1], EnumSide.NORTH, INNER, HALF_WIDTH, SLAB_TOP, BORDER_TOP, stepZ);
+        addCap(
+                quads,
+                SLABS[1],
+                EnumSide.NORTH,
+                -HALF_WIDTH,
+                -CUT_HALF_WIDTH,
+                BOTTOM,
+                SLAB_TOP,
+                stepZ);
+        addCap(
+                quads,
+                SLABS[1],
+                EnumSide.NORTH,
+                CUT_HALF_WIDTH,
+                HALF_WIDTH,
+                BOTTOM,
+                SLAB_TOP,
+                stepZ);
+        addCap(
+                quads,
+                LEFT_BORDERS[1],
+                EnumSide.NORTH,
+                -HALF_WIDTH,
+                -INNER,
+                SLAB_TOP,
+                BORDER_TOP,
+                stepZ);
+        addCap(
+                quads,
+                RIGHT_BORDERS[1],
+                EnumSide.NORTH,
+                INNER,
+                HALF_WIDTH,
+                SLAB_TOP,
+                BORDER_TOP,
+                stepZ);
         final float borderEnd = frontZ + FRONT_BORDER_END;
-        addWall(quads, frontBorder, EnumSide.WEST, -CUT_HALF_WIDTH, SLAB_TOP, BORDER_TOP, frontZ, borderEnd);
-        addWall(quads, frontBorder, EnumSide.EAST, CUT_HALF_WIDTH, SLAB_TOP, BORDER_TOP, frontZ, borderEnd);
+        addWall(
+                quads,
+                frontBorder,
+                EnumSide.WEST,
+                -CUT_HALF_WIDTH,
+                SLAB_TOP,
+                BORDER_TOP,
+                frontZ,
+                borderEnd);
+        addWall(
+                quads,
+                frontBorder,
+                EnumSide.EAST,
+                CUT_HALF_WIDTH,
+                SLAB_TOP,
+                BORDER_TOP,
+                frontZ,
+                borderEnd);
     }
 
     private static void addHorizontal(
