@@ -55,8 +55,6 @@ public final class MagicCarpetBodyMesh {
     private static final int VERTEX_FLOATS = 5;
     private static final int ALPHA_SHIFT = 24;
 
-    static final int STATION_COUNT = STATIONS.length;
-
     private static final Box[] SLABS = createSlabs();
     private static final Box CUT_SLAB =
             new Box(
@@ -121,6 +119,7 @@ public final class MagicCarpetBodyMesh {
         }
     }
 
+    private final float[] stationHeights = new float[STATIONS.length];
     private final Vector3f normal = new Vector3f();
     private final Vector3f position = new Vector3f();
 
@@ -170,10 +169,12 @@ public final class MagicCarpetBodyMesh {
             final int light,
             final int overlay,
             final int color) {
-        final float[] stationHeights = carpet.stationHeights();
+        for (int station = 0; station < STATIONS.length; station++) {
+            this.stationHeights[station] = heightAt(carpet.heights(), STATIONS[station]);
+        }
         for (final Quad quad : this.quads) {
-            final float heightFrom = stationHeights[quad.stationFrom];
-            final float heightTo = stationHeights[quad.stationTo];
+            final float heightFrom = this.stationHeights[quad.stationFrom];
+            final float heightTo = this.stationHeights[quad.stationTo];
             if (quad.ny == 0.0F) {
                 pose.transformNormal(quad.nx, 0.0F, quad.nz, this.normal);
             } else {
@@ -531,13 +532,6 @@ public final class MagicCarpetBodyMesh {
             throw new IllegalArgumentException("no vertex ring at " + z);
         }
         return station;
-    }
-
-    /** The height of every vertex ring, from those of the segment joints. */
-    static void setStationHeights(final float[] heights, final float[] stationHeights) {
-        for (int station = 0; station < STATIONS.length; station++) {
-            stationHeights[station] = heightAt(heights, STATIONS[station]);
-        }
     }
 
     private static float heightAt(final float[] heights, final float offset) {

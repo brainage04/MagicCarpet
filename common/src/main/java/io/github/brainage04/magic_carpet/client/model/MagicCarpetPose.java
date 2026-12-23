@@ -31,7 +31,6 @@ public final class MagicCarpetPose {
     private static final float FLIGHT_TAIL_LIFT = 1.4F;
 
     private final float[] heights = new float[SEGMENTS + 1];
-    private final float[] stationHeights = new float[MagicCarpetBodyMesh.STATION_COUNT];
     private float y;
     private float zRot;
     private float xRot;
@@ -57,15 +56,10 @@ public final class MagicCarpetPose {
                                     * Mth.sin(z * RIPPLE_SPATIAL_FREQUENCY - ripplePhase)
                             + FLIGHT_TAIL_LIFT * speed * along * along;
         }
-        MagicCarpetBodyMesh.setStationHeights(this.heights, this.stationHeights);
     }
 
     public float[] heights() {
         return this.heights;
-    }
-
-    float[] stationHeights() {
-        return this.stationHeights;
     }
 
     public float y() {
