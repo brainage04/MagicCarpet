@@ -1,13 +1,18 @@
 package io.github.brainage04.magic_carpet.client.renderer;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.brainage04.magic_carpet.MagicCarpet;
+import io.github.brainage04.magic_carpet.client.model.MagicCarpetBodyMesh;
 import io.github.brainage04.magic_carpet.client.model.MagicCarpetEntityModel;
 import io.github.brainage04.magic_carpet.client.renderer.state.MagicCarpetEntityRenderState;
 import io.github.brainage04.magic_carpet.entity.custom.CarpetTier;
 import io.github.brainage04.magic_carpet.entity.custom.MagicCarpetEntity;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -18,6 +23,8 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
@@ -44,6 +51,8 @@ public class MagicCarpetEntityRenderer
                     modelLayer("tassels_and_curls"));
 
     private final MagicCarpetEntityModel[] models = new MagicCarpetEntityModel[MODEL_LAYERS.size()];
+    private final MagicCarpetBodyMesh[] glowingBodies =
+            new MagicCarpetBodyMesh[MODEL_LAYERS.size()];
     private final RenderType renderType;
     private final RenderType emissiveRenderType;
 
@@ -57,7 +66,28 @@ public class MagicCarpetEntityRenderer
         }
         final Identifier name = EntityType.getKey(type);
         this.renderType = this.models[0].renderType(texture(name, ""));
-        this.emissiveRenderType = RenderTypes.eyes(texture(name, "_glow"));
+        final Identifier glowTexture = texture(name, "_glow");
+        this.emissiveRenderType = RenderTypes.eyes(glowTexture);
+        this.loadGlowingBodies(context.getResourceManager(), glowTexture);
+    }
+
+    /** Faces without a glowing texel draw nothing, so the glowing pass leaves them out. */
+    private void loadGlowingBodies(final ResourceManager resources, final Identifier glowTexture) {
+        for (int shape = 0; shape < this.models.length; shape++) {
+            this.glowingBodies[shape] = this.models[shape].body();
+        }
+        final Optional<Resource> resource = resources.getResource(glowTexture);
+        if (resource.isEmpty()) {
+            return;
+        }
+        try (InputStream stream = resource.get().open();
+                NativeImage image = NativeImage.read(stream)) {
+            for (int shape = 0; shape < this.models.length; shape++) {
+                this.glowingBodies[shape] = this.models[shape].body().visibleWith(image);
+            }
+        } catch (IOException e) {
+            MagicCarpet.LOGGER.warn("Failed to read {}, drawing it on every face", glowTexture, e);
+        }
     }
 
     /** The body layer of the shape at {@code shape} in {@link #MODEL_LAYERS}. */
@@ -90,8 +120,9 @@ public class MagicCarpetEntityRenderer
         turnAndTilt(matrices, state);
 
         final MagicCarpetEntityModel model = this.models[state.shape];
-        submitBody(queue, matrices, model, state, this.renderType, state.lightCoords, -1);
-        submitBodyOutline(queue, matrices, model, state, this.renderType);
+        final MagicCarpetBodyMesh body = model.body();
+        submitBody(queue, matrices, body, state, this.renderType, state.lightCoords, -1);
+        submitBodyOutline(queue, matrices, body, state, this.renderType);
         queue.submitModel(
                 model,
                 state,
@@ -104,7 +135,7 @@ public class MagicCarpetEntityRenderer
             submitBody(
                     queue,
                     matrices,
-                    model,
+                    this.glowingBodies[state.shape],
                     state,
                     this.emissiveRenderType,
                     LightCoordsUtil.FULL_BRIGHT,
@@ -136,7 +167,7 @@ public class MagicCarpetEntityRenderer
     private static void submitBody(
             final SubmitNodeCollector queue,
             final PoseStack matrices,
-            final MagicCarpetEntityModel model,
+            final MagicCarpetBodyMesh body,
             final MagicCarpetEntityRenderState state,
             final RenderType type,
             final int light,
@@ -147,7 +178,7 @@ public class MagicCarpetEntityRenderer
                 matrices,
                 type,
                 (pose, buffer) ->
-                        model.renderBody(
+                        body.render(
                                 pose, buffer, state.pose, light, OverlayTexture.NO_OVERLAY, color));
         matrices.popPose();
     }
@@ -155,7 +186,7 @@ public class MagicCarpetEntityRenderer
     private static void submitBodyOutline(
             final SubmitNodeCollector queue,
             final PoseStack matrices,
-            final MagicCarpetEntityModel model,
+            final MagicCarpetBodyMesh body,
             final MagicCarpetEntityRenderState state,
             final RenderType type) {
         if (state.outlineColor == 0) {
@@ -167,7 +198,7 @@ public class MagicCarpetEntityRenderer
                                 submitBody(
                                         queue,
                                         matrices,
-                                        model,
+                                        body,
                                         state,
                                         outline,
                                         LightCoordsUtil.FULL_BRIGHT,

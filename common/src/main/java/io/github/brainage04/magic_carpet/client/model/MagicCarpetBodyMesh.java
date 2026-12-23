@@ -1,8 +1,13 @@
 package io.github.brainage04.magic_carpet.client.model;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.util.Mth;
+import org.joml.Vector3f;
 
 /**
  * Draws the carpet body as one continuous surface bent at the nine joints of {@link
@@ -46,6 +51,10 @@ public final class MagicCarpetBodyMesh {
         0.0F, 2.0F, 4.0F, 8.0F, 12.0F, 16.0F, 20.0F, 24.0F, 28.0F, 30.0F, 32.0F
     };
 
+    private static final int QUAD_VERTICES = 4;
+    private static final int VERTEX_FLOATS = 5;
+    private static final int ALPHA_SHIFT = 24;
+
     private static final Box[] SLABS = createSlabs();
     private static final Box CUT_SLAB =
             new Box(
@@ -86,24 +95,106 @@ public final class MagicCarpetBodyMesh {
                     SLAB_TOP,
                     MagicCarpetPose.FRONT_Z + BACK_BORDER_START);
 
-    private MagicCarpetBodyMesh() {}
+    private static final MagicCarpetBodyMesh STRAIGHT = create(false);
+    private static final MagicCarpetBodyMesh CURLED = create(true);
 
-    public static void render(
+    /** One face. {@code ny} is only set for a face that lies along the bending surface. */
+    private record Quad(float[] vertices, float nx, float ny, float nz, float zFrom, float zTo) {}
+
+    private final Quad[] quads;
+
+    private MagicCarpetBodyMesh(final List<Quad> quads) {
+        this.quads = quads.toArray(Quad[]::new);
+    }
+
+    public static MagicCarpetBodyMesh of(final boolean curls) {
+        return curls ? CURLED : STRAIGHT;
+    }
+
+    /** The faces for which {@code texture} has any texel that is not fully transparent. */
+    public MagicCarpetBodyMesh visibleWith(final NativeImage texture) {
+        return new MagicCarpetBodyMesh(
+                Arrays.stream(this.quads).filter(quad -> isVisible(quad, texture)).toList());
+    }
+
+    private static boolean isVisible(final Quad quad, final NativeImage texture) {
+        float minU = 1.0F;
+        float maxU = 0.0F;
+        float minV = 1.0F;
+        float maxV = 0.0F;
+        for (int i = 0; i < quad.vertices.length; i += VERTEX_FLOATS) {
+            minU = Math.min(minU, quad.vertices[i + 3]);
+            maxU = Math.max(maxU, quad.vertices[i + 3]);
+            minV = Math.min(minV, quad.vertices[i + 4]);
+            maxV = Math.max(maxV, quad.vertices[i + 4]);
+        }
+        final int endX = Mth.ceil(maxU * texture.getWidth());
+        final int endY = Mth.ceil(maxV * texture.getHeight());
+        for (int y = Mth.floor(minV * texture.getHeight()); y < endY; y++) {
+            for (int x = Mth.floor(minU * texture.getWidth()); x < endX; x++) {
+                if (texture.getPixel(x, y) >>> ALPHA_SHIFT != 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public void render(
             final PoseStack.Pose pose,
             final VertexConsumer buffer,
             final MagicCarpetPose carpet,
-            final boolean curls,
             final int light,
             final int overlay,
             final int color) {
         final float[] heights = carpet.heights();
+        final Vector3f normal = new Vector3f();
+        final Vector3f position = new Vector3f();
+        for (final Quad quad : this.quads) {
+            if (quad.ny == 0.0F) {
+                pose.transformNormal(quad.nx, 0.0F, quad.nz, normal);
+            } else {
+                final float dz = quad.zTo - quad.zFrom;
+                final float dh =
+                        heightAt(heights, quad.zTo - MagicCarpetPose.FRONT_Z)
+                                - heightAt(heights, quad.zFrom - MagicCarpetPose.FRONT_Z);
+                final float length = Mth.sqrt(dz * dz + dh * dh);
+                pose.transformNormal(
+                        0.0F, quad.ny * dz / length, -quad.ny * dh / length, normal);
+            }
+            final float[] vertices = quad.vertices;
+            for (int i = 0; i < vertices.length; i += VERTEX_FLOATS) {
+                final float z = vertices[i + 2];
+                pose.pose()
+                        .transformPosition(
+                                vertices[i] / BLOCK_SCALE,
+                                (vertices[i + 1] + heightAt(heights, z - MagicCarpetPose.FRONT_Z))
+                                        / BLOCK_SCALE,
+                                z / BLOCK_SCALE,
+                                position);
+                buffer.addVertex(
+                        position.x(),
+                        position.y(),
+                        position.z(),
+                        color,
+                        vertices[i + 3],
+                        vertices[i + 4],
+                        overlay,
+                        light,
+                        normal.x(),
+                        normal.y(),
+                        normal.z());
+            }
+        }
+    }
+
+    private static MagicCarpetBodyMesh create(final boolean curls) {
+        final List<Quad> quads = new ArrayList<>();
         for (int station = 0; station < STATIONS.length - 1; station++) {
             final float from = STATIONS[station];
             final float to = STATIONS[station + 1];
             final float zFrom = MagicCarpetPose.FRONT_Z + from;
             final float zTo = MagicCarpetPose.FRONT_Z + to;
-            final float hFrom = heightAt(heights, from);
-            final float hTo = heightAt(heights, to);
             final int segment = (int) (from / MagicCarpetPose.SEGMENT_LENGTH);
             final boolean cut = curls && segment == 0;
             final boolean inEndBorder = to <= FRONT_BORDER_END || from >= BACK_BORDER_START;
@@ -113,716 +204,156 @@ public final class MagicCarpetBodyMesh {
             final boolean splitAtCutStep = curls && !cut;
 
             if (splitAtCutStep) {
-                emitHorizontal(
-                        pose,
-                        buffer,
-                        slab,
-                        EnumSide.DOWN,
-                        -HALF_WIDTH,
-                        -CUT_HALF_WIDTH,
-                        BOTTOM,
-                        zFrom,
-                        zTo,
-                        hFrom,
-                        hTo,
-                        light,
-                        overlay,
-                        color);
-                emitHorizontal(
-                        pose,
-                        buffer,
-                        slab,
-                        EnumSide.DOWN,
-                        -CUT_HALF_WIDTH,
-                        CUT_HALF_WIDTH,
-                        BOTTOM,
-                        zFrom,
-                        zTo,
-                        hFrom,
-                        hTo,
-                        light,
-                        overlay,
-                        color);
-                emitHorizontal(
-                        pose,
-                        buffer,
-                        slab,
-                        EnumSide.DOWN,
-                        CUT_HALF_WIDTH,
-                        HALF_WIDTH,
-                        BOTTOM,
-                        zFrom,
-                        zTo,
-                        hFrom,
-                        hTo,
-                        light,
-                        overlay,
-                        color);
+                addHorizontal(quads, slab, EnumSide.DOWN, -HALF_WIDTH, -CUT_HALF_WIDTH, BOTTOM, zFrom, zTo);
+                addHorizontal(quads, slab, EnumSide.DOWN, -CUT_HALF_WIDTH, CUT_HALF_WIDTH, BOTTOM, zFrom, zTo);
+                addHorizontal(quads, slab, EnumSide.DOWN, CUT_HALF_WIDTH, HALF_WIDTH, BOTTOM, zFrom, zTo);
             } else {
-                emitHorizontal(
-                        pose,
-                        buffer,
-                        slab,
-                        EnumSide.DOWN,
-                        -half,
-                        half,
-                        BOTTOM,
-                        zFrom,
-                        zTo,
-                        hFrom,
-                        hTo,
-                        light,
-                        overlay,
-                        color);
+                addHorizontal(quads, slab, EnumSide.DOWN, -half, half, BOTTOM, zFrom, zTo);
             }
-            emitWall(
-                    pose,
-                    buffer,
-                    slab,
-                    EnumSide.WEST,
-                    -half,
-                    BOTTOM,
-                    SLAB_TOP,
-                    zFrom,
-                    zTo,
-                    hFrom,
-                    hTo,
-                    light,
-                    overlay,
-                    color);
-            emitWall(
-                    pose,
-                    buffer,
-                    slab,
-                    EnumSide.EAST,
-                    half,
-                    BOTTOM,
-                    SLAB_TOP,
-                    zFrom,
-                    zTo,
-                    hFrom,
-                    hTo,
-                    light,
-                    overlay,
-                    color);
+            addWall(quads, slab, EnumSide.WEST, -half, BOTTOM, SLAB_TOP, zFrom, zTo);
+            addWall(quads, slab, EnumSide.EAST, half, BOTTOM, SLAB_TOP, zFrom, zTo);
 
             if (!inEndBorder) {
                 if (splitAtCutStep) {
-                    emitHorizontal(
-                            pose,
-                            buffer,
-                            slab,
-                            EnumSide.UP,
-                            -INNER,
-                            -CUT_HALF_WIDTH,
-                            SLAB_TOP,
-                            zFrom,
-                            zTo,
-                            hFrom,
-                            hTo,
-                            light,
-                            overlay,
-                            color);
-                    emitHorizontal(
-                            pose,
-                            buffer,
-                            slab,
-                            EnumSide.UP,
-                            -CUT_HALF_WIDTH,
-                            CUT_HALF_WIDTH,
-                            SLAB_TOP,
-                            zFrom,
-                            zTo,
-                            hFrom,
-                            hTo,
-                            light,
-                            overlay,
-                            color);
-                    emitHorizontal(
-                            pose,
-                            buffer,
-                            slab,
-                            EnumSide.UP,
-                            CUT_HALF_WIDTH,
-                            INNER,
-                            SLAB_TOP,
-                            zFrom,
-                            zTo,
-                            hFrom,
-                            hTo,
-                            light,
-                            overlay,
-                            color);
+                    addHorizontal(quads, slab, EnumSide.UP, -INNER, -CUT_HALF_WIDTH, SLAB_TOP, zFrom, zTo);
+                    addHorizontal(quads, slab, EnumSide.UP, -CUT_HALF_WIDTH, CUT_HALF_WIDTH, SLAB_TOP, zFrom, zTo);
+                    addHorizontal(quads, slab, EnumSide.UP, CUT_HALF_WIDTH, INNER, SLAB_TOP, zFrom, zTo);
                 } else {
-                    emitHorizontal(
-                            pose,
-                            buffer,
-                            slab,
-                            EnumSide.UP,
-                            -inner,
-                            inner,
-                            SLAB_TOP,
-                            zFrom,
-                            zTo,
-                            hFrom,
-                            hTo,
-                            light,
-                            overlay,
-                            color);
+                    addHorizontal(quads, slab, EnumSide.UP, -inner, inner, SLAB_TOP, zFrom, zTo);
                 }
             }
-
             if (!cut) {
                 final Box left = LEFT_BORDERS[segment];
                 final Box right = RIGHT_BORDERS[segment];
-                emitHorizontal(
-                        pose,
-                        buffer,
-                        left,
-                        EnumSide.UP,
-                        -HALF_WIDTH,
-                        -INNER,
-                        BORDER_TOP,
-                        zFrom,
-                        zTo,
-                        hFrom,
-                        hTo,
-                        light,
-                        overlay,
-                        color);
-                emitHorizontal(
-                        pose,
-                        buffer,
-                        right,
-                        EnumSide.UP,
-                        INNER,
-                        HALF_WIDTH,
-                        BORDER_TOP,
-                        zFrom,
-                        zTo,
-                        hFrom,
-                        hTo,
-                        light,
-                        overlay,
-                        color);
-                emitWall(
-                        pose,
-                        buffer,
-                        left,
-                        EnumSide.WEST,
-                        -HALF_WIDTH,
-                        SLAB_TOP,
-                        BORDER_TOP,
-                        zFrom,
-                        zTo,
-                        hFrom,
-                        hTo,
-                        light,
-                        overlay,
-                        color);
-                emitWall(
-                        pose,
-                        buffer,
-                        right,
-                        EnumSide.EAST,
-                        HALF_WIDTH,
-                        SLAB_TOP,
-                        BORDER_TOP,
-                        zFrom,
-                        zTo,
-                        hFrom,
-                        hTo,
-                        light,
-                        overlay,
-                        color);
+                addHorizontal(quads, left, EnumSide.UP, -HALF_WIDTH, -INNER, BORDER_TOP, zFrom, zTo);
+                addHorizontal(quads, right, EnumSide.UP, INNER, HALF_WIDTH, BORDER_TOP, zFrom, zTo);
+                addWall(quads, left, EnumSide.WEST, -HALF_WIDTH, SLAB_TOP, BORDER_TOP, zFrom, zTo);
+                addWall(quads, right, EnumSide.EAST, HALF_WIDTH, SLAB_TOP, BORDER_TOP, zFrom, zTo);
                 if (!inEndBorder) {
-                    emitWall(
-                            pose,
-                            buffer,
-                            left,
-                            EnumSide.EAST,
-                            -INNER,
-                            SLAB_TOP,
-                            BORDER_TOP,
-                            zFrom,
-                            zTo,
-                            hFrom,
-                            hTo,
-                            light,
-                            overlay,
-                            color);
-                    emitWall(
-                            pose,
-                            buffer,
-                            right,
-                            EnumSide.WEST,
-                            INNER,
-                            SLAB_TOP,
-                            BORDER_TOP,
-                            zFrom,
-                            zTo,
-                            hFrom,
-                            hTo,
-                            light,
-                            overlay,
-                            color);
+                    addWall(quads, left, EnumSide.EAST, -INNER, SLAB_TOP, BORDER_TOP, zFrom, zTo);
+                    addWall(quads, right, EnumSide.WEST, INNER, SLAB_TOP, BORDER_TOP, zFrom, zTo);
                 }
             }
-
             if (to <= FRONT_BORDER_END) {
-                emitHorizontal(
-                        pose,
-                        buffer,
-                        curls ? CUT_FRONT_BORDER : FRONT_BORDER,
-                        EnumSide.UP,
-                        -inner,
-                        inner,
-                        BORDER_TOP,
-                        zFrom,
-                        zTo,
-                        hFrom,
-                        hTo,
-                        light,
-                        overlay,
-                        color);
+                addHorizontal(quads, curls ? CUT_FRONT_BORDER : FRONT_BORDER, EnumSide.UP, -inner, inner, BORDER_TOP, zFrom, zTo);
             }
             if (from >= BACK_BORDER_START) {
-                emitHorizontal(
-                        pose,
-                        buffer,
-                        BACK_BORDER,
-                        EnumSide.UP,
-                        -INNER,
-                        INNER,
-                        BORDER_TOP,
-                        zFrom,
-                        zTo,
-                        hFrom,
-                        hTo,
-                        light,
-                        overlay,
-                        color);
+                addHorizontal(quads, BACK_BORDER, EnumSide.UP, -INNER, INNER, BORDER_TOP, zFrom, zTo);
             }
         }
-
-        emitEndCaps(pose, buffer, heights, curls, light, overlay, color);
+        addEndCaps(quads, curls);
+        return new MagicCarpetBodyMesh(quads);
     }
 
-    private static void emitEndCaps(
-            final PoseStack.Pose pose,
-            final VertexConsumer buffer,
-            final float[] heights,
-            final boolean curls,
-            final int light,
-            final int overlay,
-            final int color) {
-        final float front = heights[0];
-        final float back = heights[MagicCarpetPose.SEGMENTS];
+    private static void addEndCaps(final List<Quad> quads, final boolean curls) {
         final float half = curls ? CUT_HALF_WIDTH : HALF_WIDTH;
         final float inner = curls ? CUT_HALF_WIDTH : INNER;
         final float frontZ = MagicCarpetPose.FRONT_Z;
         final float backZ = MagicCarpetPose.FRONT_Z + LENGTH;
         final int lastSegment = MagicCarpetPose.SEGMENTS - 1;
         final Box frontSlab = curls ? CUT_SLAB : SLABS[0];
-        final Box backSlab = SLABS[lastSegment];
         final Box frontBorder = curls ? CUT_FRONT_BORDER : FRONT_BORDER;
 
-        emitCap(
-                pose,
-                buffer,
-                frontSlab,
-                EnumSide.NORTH,
-                -half,
-                half,
-                BOTTOM,
-                SLAB_TOP,
-                frontZ,
-                front,
-                light,
-                overlay,
-                color);
-        emitCap(
-                pose,
-                buffer,
-                backSlab,
-                EnumSide.SOUTH,
-                -HALF_WIDTH,
-                HALF_WIDTH,
-                BOTTOM,
-                SLAB_TOP,
-                backZ,
-                back,
-                light,
-                overlay,
-                color);
-        emitCap(
-                pose,
-                buffer,
-                frontBorder,
-                EnumSide.NORTH,
-                -inner,
-                inner,
-                SLAB_TOP,
-                BORDER_TOP,
-                frontZ,
-                front,
-                light,
-                overlay,
-                color);
-        emitCap(
-                pose,
-                buffer,
-                BACK_BORDER,
-                EnumSide.SOUTH,
-                -INNER,
-                INNER,
-                SLAB_TOP,
-                BORDER_TOP,
-                backZ,
-                back,
-                light,
-                overlay,
-                color);
-        emitCap(
-                pose,
-                buffer,
-                frontBorder,
-                EnumSide.SOUTH,
-                -inner,
-                inner,
-                SLAB_TOP,
-                BORDER_TOP,
-                frontZ + FRONT_BORDER_END,
-                heightAt(heights, FRONT_BORDER_END),
-                light,
-                overlay,
-                color);
-        emitCap(
-                pose,
-                buffer,
-                BACK_BORDER,
-                EnumSide.NORTH,
-                -INNER,
-                INNER,
-                SLAB_TOP,
-                BORDER_TOP,
-                frontZ + BACK_BORDER_START,
-                heightAt(heights, BACK_BORDER_START),
-                light,
-                overlay,
-                color);
-        emitCap(
-                pose,
-                buffer,
-                LEFT_BORDERS[lastSegment],
-                EnumSide.SOUTH,
-                -HALF_WIDTH,
-                -INNER,
-                SLAB_TOP,
-                BORDER_TOP,
-                backZ,
-                back,
-                light,
-                overlay,
-                color);
-        emitCap(
-                pose,
-                buffer,
-                RIGHT_BORDERS[lastSegment],
-                EnumSide.SOUTH,
-                INNER,
-                HALF_WIDTH,
-                SLAB_TOP,
-                BORDER_TOP,
-                backZ,
-                back,
-                light,
-                overlay,
-                color);
+        addCap(quads, frontSlab, EnumSide.NORTH, -half, half, BOTTOM, SLAB_TOP, frontZ);
+        addCap(quads, SLABS[lastSegment], EnumSide.SOUTH, -HALF_WIDTH, HALF_WIDTH, BOTTOM, SLAB_TOP, backZ);
+        addCap(quads, frontBorder, EnumSide.NORTH, -inner, inner, SLAB_TOP, BORDER_TOP, frontZ);
+        addCap(quads, BACK_BORDER, EnumSide.SOUTH, -INNER, INNER, SLAB_TOP, BORDER_TOP, backZ);
+        addCap(quads, frontBorder, EnumSide.SOUTH, -inner, inner, SLAB_TOP, BORDER_TOP, frontZ + FRONT_BORDER_END);
+        addCap(quads, BACK_BORDER, EnumSide.NORTH, -INNER, INNER, SLAB_TOP, BORDER_TOP, frontZ + BACK_BORDER_START);
+        addCap(quads, LEFT_BORDERS[lastSegment], EnumSide.SOUTH, -HALF_WIDTH, -INNER, SLAB_TOP, BORDER_TOP, backZ);
+        addCap(quads, RIGHT_BORDERS[lastSegment], EnumSide.SOUTH, INNER, HALF_WIDTH, SLAB_TOP, BORDER_TOP, backZ);
 
-        if (curls) {
-            final float stepZ = frontZ + MagicCarpetPose.SEGMENT_LENGTH;
-            final float step = heightAt(heights, MagicCarpetPose.SEGMENT_LENGTH);
-            final Box secondSlab = SLABS[1];
-            emitCap(
-                    pose,
-                    buffer,
-                    secondSlab,
-                    EnumSide.NORTH,
-                    -HALF_WIDTH,
-                    -CUT_HALF_WIDTH,
-                    BOTTOM,
-                    SLAB_TOP,
-                    stepZ,
-                    step,
-                    light,
-                    overlay,
-                    color);
-            emitCap(
-                    pose,
-                    buffer,
-                    secondSlab,
-                    EnumSide.NORTH,
-                    CUT_HALF_WIDTH,
-                    HALF_WIDTH,
-                    BOTTOM,
-                    SLAB_TOP,
-                    stepZ,
-                    step,
-                    light,
-                    overlay,
-                    color);
-            emitCap(
-                    pose,
-                    buffer,
-                    LEFT_BORDERS[1],
-                    EnumSide.NORTH,
-                    -HALF_WIDTH,
-                    -INNER,
-                    SLAB_TOP,
-                    BORDER_TOP,
-                    stepZ,
-                    step,
-                    light,
-                    overlay,
-                    color);
-            emitCap(
-                    pose,
-                    buffer,
-                    RIGHT_BORDERS[1],
-                    EnumSide.NORTH,
-                    INNER,
-                    HALF_WIDTH,
-                    SLAB_TOP,
-                    BORDER_TOP,
-                    stepZ,
-                    step,
-                    light,
-                    overlay,
-                    color);
-            final float borderEnd = heightAt(heights, FRONT_BORDER_END);
-            emitWall(
-                    pose,
-                    buffer,
-                    frontBorder,
-                    EnumSide.WEST,
-                    -CUT_HALF_WIDTH,
-                    SLAB_TOP,
-                    BORDER_TOP,
-                    frontZ,
-                    frontZ + FRONT_BORDER_END,
-                    front,
-                    borderEnd,
-                    light,
-                    overlay,
-                    color);
-            emitWall(
-                    pose,
-                    buffer,
-                    frontBorder,
-                    EnumSide.EAST,
-                    CUT_HALF_WIDTH,
-                    SLAB_TOP,
-                    BORDER_TOP,
-                    frontZ,
-                    frontZ + FRONT_BORDER_END,
-                    front,
-                    borderEnd,
-                    light,
-                    overlay,
-                    color);
+        if (!curls) {
+            addCap(quads, LEFT_BORDERS[0], EnumSide.NORTH, -HALF_WIDTH, -INNER, SLAB_TOP, BORDER_TOP, frontZ);
+            addCap(quads, RIGHT_BORDERS[0], EnumSide.NORTH, INNER, HALF_WIDTH, SLAB_TOP, BORDER_TOP, frontZ);
             return;
         }
 
-        emitCap(
-                pose,
-                buffer,
-                LEFT_BORDERS[0],
-                EnumSide.NORTH,
-                -HALF_WIDTH,
-                -INNER,
-                SLAB_TOP,
-                BORDER_TOP,
-                frontZ,
-                front,
-                light,
-                overlay,
-                color);
-        emitCap(
-                pose,
-                buffer,
-                RIGHT_BORDERS[0],
-                EnumSide.NORTH,
-                INNER,
-                HALF_WIDTH,
-                SLAB_TOP,
-                BORDER_TOP,
-                frontZ,
-                front,
-                light,
-                overlay,
-                color);
+        final float stepZ = frontZ + MagicCarpetPose.SEGMENT_LENGTH;
+        addCap(quads, SLABS[1], EnumSide.NORTH, -HALF_WIDTH, -CUT_HALF_WIDTH, BOTTOM, SLAB_TOP, stepZ);
+        addCap(quads, SLABS[1], EnumSide.NORTH, CUT_HALF_WIDTH, HALF_WIDTH, BOTTOM, SLAB_TOP, stepZ);
+        addCap(quads, LEFT_BORDERS[1], EnumSide.NORTH, -HALF_WIDTH, -INNER, SLAB_TOP, BORDER_TOP, stepZ);
+        addCap(quads, RIGHT_BORDERS[1], EnumSide.NORTH, INNER, HALF_WIDTH, SLAB_TOP, BORDER_TOP, stepZ);
+        final float borderEnd = frontZ + FRONT_BORDER_END;
+        addWall(quads, frontBorder, EnumSide.WEST, -CUT_HALF_WIDTH, SLAB_TOP, BORDER_TOP, frontZ, borderEnd);
+        addWall(quads, frontBorder, EnumSide.EAST, CUT_HALF_WIDTH, SLAB_TOP, BORDER_TOP, frontZ, borderEnd);
     }
 
-    private static void emitHorizontal(
-            final PoseStack.Pose pose,
-            final VertexConsumer buffer,
+    private static void addHorizontal(
+            final List<Quad> quads,
             final Box box,
             final EnumSide side,
             final float x0,
             final float x1,
             final float y,
             final float zFrom,
-            final float zTo,
-            final float hFrom,
-            final float hTo,
-            final int light,
-            final int overlay,
-            final int color) {
-        final float dz = zTo - zFrom;
-        final float dh = hTo - hFrom;
-        final float length = Mth.sqrt(dz * dz + dh * dh);
-        final float sign = side == EnumSide.UP ? 1.0F : -1.0F;
-        final float ny = sign * dz / length;
-        final float nz = -sign * dh / length;
-        if (side == EnumSide.UP) {
-            emitVertex(
-                    pose, buffer, box, side, x1, y, zFrom, hFrom, 0.0F, ny, nz, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x0, y, zFrom, hFrom, 0.0F, ny, nz, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x0, y, zTo, hTo, 0.0F, ny, nz, light, overlay, color);
-            emitVertex(
-                    pose, buffer, box, side, x1, y, zTo, hTo, 0.0F, ny, nz, light, overlay, color);
-        } else {
-            emitVertex(
-                    pose, buffer, box, side, x1, y, zTo, hTo, 0.0F, ny, nz, light, overlay, color);
-            emitVertex(
-                    pose, buffer, box, side, x0, y, zTo, hTo, 0.0F, ny, nz, light, overlay, color);
-            emitVertex(
-                    pose, buffer, box, side, x0, y, zFrom, hFrom, 0.0F, ny, nz, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x1, y, zFrom, hFrom, 0.0F, ny, nz, light, overlay,
-                    color);
-        }
+            final float zTo) {
+        final boolean up = side == EnumSide.UP;
+        final float zFirst = up ? zFrom : zTo;
+        final float zLast = up ? zTo : zFrom;
+        final float[] vertices = new float[QUAD_VERTICES * VERTEX_FLOATS];
+        putVertex(vertices, 0, box, side, x1, y, zFirst);
+        putVertex(vertices, 1, box, side, x0, y, zFirst);
+        putVertex(vertices, 2, box, side, x0, y, zLast);
+        putVertex(vertices, 3, box, side, x1, y, zLast);
+        quads.add(new Quad(vertices, 0.0F, up ? 1.0F : -1.0F, 0.0F, zFrom, zTo));
     }
 
-    private static void emitWall(
-            final PoseStack.Pose pose,
-            final VertexConsumer buffer,
+    private static void addWall(
+            final List<Quad> quads,
             final Box box,
             final EnumSide side,
             final float x,
             final float y0,
             final float y1,
             final float zFrom,
-            final float zTo,
-            final float hFrom,
-            final float hTo,
-            final int light,
-            final int overlay,
-            final int color) {
-        final float nx = side == EnumSide.WEST ? -1.0F : 1.0F;
-        if (side == EnumSide.WEST) {
-            emitVertex(
-                    pose, buffer, box, side, x, y0, zFrom, hFrom, nx, 0.0F, 0.0F, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x, y0, zTo, hTo, nx, 0.0F, 0.0F, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x, y1, zTo, hTo, nx, 0.0F, 0.0F, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x, y1, zFrom, hFrom, nx, 0.0F, 0.0F, light, overlay,
-                    color);
-        } else {
-            emitVertex(
-                    pose, buffer, box, side, x, y0, zTo, hTo, nx, 0.0F, 0.0F, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x, y0, zFrom, hFrom, nx, 0.0F, 0.0F, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x, y1, zFrom, hFrom, nx, 0.0F, 0.0F, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x, y1, zTo, hTo, nx, 0.0F, 0.0F, light, overlay,
-                    color);
-        }
+            final float zTo) {
+        final boolean west = side == EnumSide.WEST;
+        final float zFirst = west ? zFrom : zTo;
+        final float zLast = west ? zTo : zFrom;
+        final float[] vertices = new float[QUAD_VERTICES * VERTEX_FLOATS];
+        putVertex(vertices, 0, box, side, x, y0, zFirst);
+        putVertex(vertices, 1, box, side, x, y0, zLast);
+        putVertex(vertices, 2, box, side, x, y1, zLast);
+        putVertex(vertices, 3, box, side, x, y1, zFirst);
+        quads.add(new Quad(vertices, west ? -1.0F : 1.0F, 0.0F, 0.0F, zFrom, zTo));
     }
 
-    private static void emitCap(
-            final PoseStack.Pose pose,
-            final VertexConsumer buffer,
+    private static void addCap(
+            final List<Quad> quads,
             final Box box,
             final EnumSide side,
             final float x0,
             final float x1,
             final float y0,
             final float y1,
-            final float z,
-            final float height,
-            final int light,
-            final int overlay,
-            final int color) {
-        final float nz = side == EnumSide.NORTH ? -1.0F : 1.0F;
-        if (side == EnumSide.NORTH) {
-            emitVertex(
-                    pose, buffer, box, side, x1, y0, z, height, 0.0F, 0.0F, nz, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x0, y0, z, height, 0.0F, 0.0F, nz, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x0, y1, z, height, 0.0F, 0.0F, nz, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x1, y1, z, height, 0.0F, 0.0F, nz, light, overlay,
-                    color);
-        } else {
-            emitVertex(
-                    pose, buffer, box, side, x0, y0, z, height, 0.0F, 0.0F, nz, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x1, y0, z, height, 0.0F, 0.0F, nz, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x1, y1, z, height, 0.0F, 0.0F, nz, light, overlay,
-                    color);
-            emitVertex(
-                    pose, buffer, box, side, x0, y1, z, height, 0.0F, 0.0F, nz, light, overlay,
-                    color);
-        }
+            final float z) {
+        final boolean north = side == EnumSide.NORTH;
+        final float xFirst = north ? x1 : x0;
+        final float xLast = north ? x0 : x1;
+        final float[] vertices = new float[QUAD_VERTICES * VERTEX_FLOATS];
+        putVertex(vertices, 0, box, side, xFirst, y0, z);
+        putVertex(vertices, 1, box, side, xLast, y0, z);
+        putVertex(vertices, 2, box, side, xLast, y1, z);
+        putVertex(vertices, 3, box, side, xFirst, y1, z);
+        quads.add(new Quad(vertices, 0.0F, 0.0F, north ? -1.0F : 1.0F, z, z));
     }
 
-    private static void emitVertex(
-            final PoseStack.Pose pose,
-            final VertexConsumer buffer,
+    private static void putVertex(
+            final float[] vertices,
+            final int index,
             final Box box,
             final EnumSide side,
             final float x,
             final float y,
-            final float z,
-            final float height,
-            final float nx,
-            final float ny,
-            final float nz,
-            final int light,
-            final int overlay,
-            final int color) {
+            final float z) {
         final float localZ = z - box.minZ();
-        buffer.addVertex(pose, x / BLOCK_SCALE, (y + height) / BLOCK_SCALE, z / BLOCK_SCALE)
-                .setColor(color)
-                .setUv(
-                        box.u(side, x, localZ) / TEXTURE_WIDTH,
-                        box.v(side, y, localZ) / TEXTURE_HEIGHT)
-                .setOverlay(overlay)
-                .setLight(light)
-                .setNormal(pose, nx, ny, nz);
+        final int start = index * VERTEX_FLOATS;
+        vertices[start] = x;
+        vertices[start + 1] = y;
+        vertices[start + 2] = z;
+        vertices[start + 3] = box.u(side, x, localZ) / TEXTURE_WIDTH;
+        vertices[start + 4] = box.v(side, y, localZ) / TEXTURE_HEIGHT;
     }
 
     private static float heightAt(final float[] heights, final float offset) {

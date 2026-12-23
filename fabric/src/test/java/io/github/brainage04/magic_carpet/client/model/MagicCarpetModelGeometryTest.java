@@ -274,7 +274,7 @@ class MagicCarpetModelGeometryTest {
         MagicCarpetEntityRenderer.turnAndTilt(matrices, state);
         model.renderToBuffer(matrices, recorder, 0, 0, -1);
         MagicCarpetEntityModel.transformBody(matrices, state.pose);
-        model.renderBody(matrices.last(), recorder, state.pose, 0, 0, -1);
+        model.body().render(matrices.last(), recorder, state.pose, 0, 0, -1);
         float lowest = Float.MAX_VALUE;
         for (Quad quad : recorder.quads) {
             for (Vector3f point : quad.points()) {
@@ -395,7 +395,7 @@ class MagicCarpetModelGeometryTest {
         model.setupAnim(state);
 
         final Recorder recorder = new Recorder();
-        model.renderBody(new PoseStack().last(), recorder, state.pose, 0, 0, -1);
+        model.body().render(new PoseStack().last(), recorder, state.pose, 0, 0, -1);
         return recorder.quads;
     }
 
@@ -413,7 +413,7 @@ class MagicCarpetModelGeometryTest {
         final Recorder recorder = new Recorder();
         final PoseStack bodyPose = new PoseStack();
         MagicCarpetEntityModel.transformBody(bodyPose, state.pose);
-        model.renderBody(bodyPose.last(), recorder, state.pose, 0, 0, -1);
+        model.body().render(bodyPose.last(), recorder, state.pose, 0, 0, -1);
         model.renderToBuffer(new PoseStack(), recorder, 0, 0, -1);
         return recorder.quads;
     }

@@ -1,7 +1,6 @@
 package io.github.brainage04.magic_carpet.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.brainage04.magic_carpet.client.renderer.state.MagicCarpetEntityRenderState;
 import java.util.EnumSet;
@@ -222,16 +221,8 @@ public class MagicCarpetEntityModel extends EntityModel<MagicCarpetEntityRenderS
         matrices.translate(0.0F, 1.0F / BLOCK_SCALE, 0.0F);
     }
 
-    /** Draws the continuous body surface at the pose carried by {@code carpetPose}. */
-    public void renderBody(
-            final PoseStack.Pose pose,
-            final VertexConsumer buffer,
-            final MagicCarpetPose carpetPose,
-            final int light,
-            final int overlay,
-            final int color) {
-        MagicCarpetBodyMesh.render(
-                pose, buffer, carpetPose, this.curls.length > 0, light, overlay, color);
+    public MagicCarpetBodyMesh body() {
+        return MagicCarpetBodyMesh.of(this.curls.length > 0);
     }
 
     @Override
