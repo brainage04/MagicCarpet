@@ -222,10 +222,14 @@ public final class MagicCarpetShowcase {
                                     .is(Blocks.CONCRETE.black()),
                     "The runway at site " + site + " must be striped quartz and black concrete");
         }
+        // film-setting: every stage is filmed at noon
         command(server, "gamerule advance_time false");
+        // film-setting: every stage is filmed in clear weather
         command(server, "gamerule advance_weather false");
         command(server, "gamerule spawn_mobs false");
+        // film-setting: every stage is filmed in clear weather
         command(server, "weather clear");
+        // film-setting: every stage is filmed at noon
         command(server, "time set noon");
     }
 
@@ -250,7 +254,9 @@ public final class MagicCarpetShowcase {
                     client.options.broadcastOptions();
                     // The tiers' own particles are part of what the film shows.
                     client.options.particles().set(ParticleStatus.ALL);
+                    // film-setting: a section that fades in would show in a flight
                     client.options.chunkSectionFadeInTime().set(0.0D);
+                    // film-setting: a toast would cover the flight
                     client.options.notificationDisplayTime().set(0.5D);
                     client.options.fov().set(NORMAL_FOV);
                 });

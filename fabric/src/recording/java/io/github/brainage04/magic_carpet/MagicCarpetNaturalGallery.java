@@ -76,8 +76,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     private static final float ARROW_SPEED = 1.65F;
     private static final double ARROW_NOCK_DISTANCE = 1.35D;
 
-    private static final Input FORWARD =
-            new Input(true, false, false, false, false, false, false);
+    private static final Input FORWARD = new Input(true, false, false, false, false, false, false);
     private static final Input FORWARD_LEFT =
             new Input(true, false, true, false, false, false, false);
     private static final Input FORWARD_RIGHT =
@@ -139,28 +138,28 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     }
 
     private void takePictures(final NaturalGallery session) {
-        gallery = session;
-        bots = gallery.join(gallery.roster().friends());
-        if (gallery.wants(THREE_TIERS)) {
-            threeTiers();
+        this.gallery = session;
+        this.bots = this.gallery.join(this.gallery.roster().friends());
+        if (this.gallery.wants(THREE_TIERS)) {
+            this.threeTiers();
         }
-        if (gallery.wants(BASIC_FLIGHT)) {
-            basicFlight();
+        if (this.gallery.wants(BASIC_FLIGHT)) {
+            this.basicFlight();
         }
-        if (gallery.wants(MULTI_RIDER)) {
-            multiplayerRider();
+        if (this.gallery.wants(MULTI_RIDER)) {
+            this.multiplayerRider();
         }
-        if (gallery.wants(MULTI_SPECTATOR)) {
-            multiplayerSpectator();
+        if (this.gallery.wants(MULTI_SPECTATOR)) {
+            this.multiplayerSpectator();
         }
-        if (gallery.wants(COMBAT_RIDER)) {
-            combatRider();
+        if (this.gallery.wants(COMBAT_RIDER)) {
+            this.combatRider();
         }
-        if (gallery.wants(COMBAT_SPECTATOR)) {
-            combatSpectator();
+        if (this.gallery.wants(COMBAT_SPECTATOR)) {
+            this.combatSpectator();
         }
-        if (gallery.asksFor(END_CLOSEUP)) {
-            closeup(
+        if (this.gallery.asksFor(END_CLOSEUP)) {
+            this.closeup(
                     END_CLOSEUP,
                     CHERRY_GROVE,
                     ModEntities.legendary(),
@@ -168,8 +167,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     new Vec3(-1.55D, 1.15D, -1.05D),
                     new Vec3(-0.65D, 0.45D, 0.0D));
         }
-        if (gallery.asksFor(SEAM_CLOSEUP)) {
-            closeup(
+        if (this.gallery.asksFor(SEAM_CLOSEUP)) {
+            this.closeup(
                     SEAM_CLOSEUP,
                     SAVANNA_PLATEAU,
                     ModEntities.basic(),
@@ -185,10 +184,12 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final GalleryView view =
                 CHERRY_GROVE
                         .movedTo(camera)
-                        .withPitch(GalleryView.pitchTowards(camera.add(0.0D, EYE_HEIGHT, 0.0D), centre));
+                        .withPitch(
+                                GalleryView.pitchTowards(
+                                        camera.add(0.0D, EYE_HEIGHT, 0.0D), centre));
         final List<EntityType<MagicCarpetEntity>> tiers =
                 List.of(ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary());
-        showCarpets(
+        this.showCarpets(
                 THREE_TIERS,
                 view,
                 level -> {
@@ -213,10 +214,11 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final GalleryView carpet = site.movedTo(site.at(4.0D, 0.0D, 1.4D));
         final Vec3 camera = carpet.at(cameraOffset.x, cameraOffset.y, cameraOffset.z);
         final Vec3 target = carpet.at(targetOffset.x, targetOffset.y, targetOffset.z);
-        final ClientGameTestContext context = gallery.context();
+        final ClientGameTestContext context = this.gallery.context();
+        // film-setting: the close-up pictures use a narrower lens
         context.runOnClient(client -> client.options.fov().set(CLOSEUP_FOV));
         try {
-            showCarpets(
+            this.showCarpets(
                     shot,
                     new GalleryView(
                             camera,
@@ -224,20 +226,21 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                             GalleryView.pitchTowards(camera.add(0.0D, EYE_HEIGHT, 0.0D), target)),
                     level -> spawnCarpet(level, tier, carpet.position(), site.yaw() + turn));
         } finally {
+            // film-setting: the next picture is not a close-up
             context.runOnClient(client -> client.options.fov().set(GalleryPreset.FOV));
         }
     }
 
     private void showCarpets(
             final String shot, final GalleryView view, final Consumer<ServerLevel> spawn) {
-        spectate(view, spawn);
-        gallery.hideHud(true);
+        this.spectate(view, spawn);
+        this.gallery.hideHud(true);
         try {
-            gallery.settle();
-            gallery.context().waitTicks(PARTICLE_TICKS);
-            capture(shot);
+            this.gallery.settle();
+            this.gallery.context().waitTicks(PARTICLE_TICKS);
+            this.capture(shot);
         } finally {
-            gallery.hideHud(false);
+            this.gallery.hideHud(false);
         }
     }
 
@@ -257,16 +260,16 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 new ItemStack(Items.COBBLESTONE, 47),
                                 new ItemStack(Items.WATER_BUCKET))
                         .vitals(20.0F, 18, 14, 0.35F, 0.0F);
-        flyViewer(
+        this.flyViewer(
                 hero,
                 ModEntities.basic(),
                 kit,
                 List.of(),
                 BASIC_FLIGHT_TICKS,
                 () -> {
-                    gallery.context().waitTicks(BASIC_FLIGHT_TICKS);
-                    freshen(kit);
-                    capture(BASIC_FLIGHT);
+                    this.gallery.context().waitTicks(BASIC_FLIGHT_TICKS);
+                    this.freshen(kit);
+                    this.capture(BASIC_FLIGHT);
                 });
     }
 
@@ -274,11 +277,66 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final GalleryView hero = JAGGED_PEAKS.movedTo(JAGGED_PEAKS.at(14.0D, 0.0D, 28.0D));
         final List<Rider> riders =
                 List.of(
-                        flyer(1, ModEntities.legendary(), hero, RIDER_SCALE, 90.0D, -15.0D, 6.5D, 4.0F, -2.5F, CLIMB, Kits.DIAMOND_KNIGHT),
-                        flyer(2, ModEntities.legendary(), hero, RIDER_SCALE, 100.0D, 14.0D, 8.5D, -5.0F, -2.0F, FORWARD, Kits.DIAMOND_FENCER),
-                        flyer(3, ModEntities.advanced(), hero, RIDER_SCALE, 44.0D, -17.0D, 2.2D, 5.0F, 0.0F, FORWARD_RIGHT, Kits.MIXED_KNIGHT),
-                        flyer(4, ModEntities.advanced(), hero, RIDER_SCALE, 54.0D, 18.5D, 1.0D, -6.0F, 0.5F, FORWARD_LEFT, Kits.ARCHER),
-                        flyer(5, ModEntities.basic(), hero, RIDER_SCALE, 12.0D, 9.5D, -1.8D, -3.0F, 2.0F, FORWARD, Kits.IRON_FENCER));
+                        this.flyer(
+                                1,
+                                ModEntities.legendary(),
+                                hero,
+                                RIDER_SCALE,
+                                90.0D,
+                                -15.0D,
+                                6.5D,
+                                4.0F,
+                                -2.5F,
+                                CLIMB,
+                                Kits.DIAMOND_KNIGHT),
+                        this.flyer(
+                                2,
+                                ModEntities.legendary(),
+                                hero,
+                                RIDER_SCALE,
+                                100.0D,
+                                14.0D,
+                                8.5D,
+                                -5.0F,
+                                -2.0F,
+                                FORWARD,
+                                Kits.DIAMOND_FENCER),
+                        this.flyer(
+                                3,
+                                ModEntities.advanced(),
+                                hero,
+                                RIDER_SCALE,
+                                44.0D,
+                                -17.0D,
+                                2.2D,
+                                5.0F,
+                                0.0F,
+                                FORWARD_RIGHT,
+                                Kits.MIXED_KNIGHT),
+                        this.flyer(
+                                4,
+                                ModEntities.advanced(),
+                                hero,
+                                RIDER_SCALE,
+                                54.0D,
+                                18.5D,
+                                1.0D,
+                                -6.0F,
+                                0.5F,
+                                FORWARD_LEFT,
+                                Kits.ARCHER),
+                        this.flyer(
+                                5,
+                                ModEntities.basic(),
+                                hero,
+                                RIDER_SCALE,
+                                12.0D,
+                                9.5D,
+                                -1.8D,
+                                -3.0F,
+                                2.0F,
+                                FORWARD,
+                                Kits.IRON_FENCER));
         final GalleryKit kit =
                 Kits.IRON_AND_DIAMOND
                         .hotbar(
@@ -292,19 +350,19 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 new ItemStack(Items.OAK_PLANKS, 54),
                                 new ItemStack(Items.WATER_BUCKET))
                         .vitals(18.0F, 19, 27, 0.72F, 0.0F);
-        flyViewer(
+        this.flyViewer(
                 hero,
                 ModEntities.basic(),
                 kit,
                 riders,
                 MULTI_FLIGHT_TICKS,
                 () -> {
-                    gallery.onServer(_ -> riders.forEach(Rider::steer));
-                    gallery.context().waitTicks(MULTI_FLIGHT_TICKS);
-                    freshen(kit);
-                    gallery.clearHud();
-                    requireVisible(MULTI_RIDER, riders.size());
-                    capture(MULTI_RIDER);
+                    this.gallery.onServer(_ -> riders.forEach(Rider::steer));
+                    this.gallery.context().waitTicks(MULTI_FLIGHT_TICKS);
+                    this.freshen(kit);
+                    this.gallery.clearHud();
+                    this.requireVisible(MULTI_RIDER, riders.size());
+                    this.capture(MULTI_RIDER);
                 });
     }
 
@@ -321,12 +379,10 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
             final Input input,
             final GalleryKit kit) {
         return new Rider(
-                bots.get(bot),
+                this.bots.get(bot),
                 tier,
                 new GalleryView(
-                        hero.at(ahead * scale, right * scale, up),
-                        hero.yaw() + turn,
-                        pitch),
+                        hero.at(ahead * scale, right * scale, up), hero.yaw() + turn, pitch),
                 input,
                 kit);
     }
@@ -336,22 +392,88 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                 new GalleryView(JUNGLE.at(26.0D, 0.0D, 40.0D), JUNGLE.yaw() - 12.0F, 0.0F);
         final List<Rider> riders =
                 List.of(
-                        flyer(6, ModEntities.legendary(), squad, SPECTATOR_SCALE, 48.0D, -12.0D, 6.8D, -4.0F, -3.0F, CLIMB, Kits.DIAMOND_KNIGHT),
-                        flyer(7, ModEntities.legendary(), squad, SPECTATOR_SCALE, 56.0D, 12.0D, 5.5D, -5.0F, -2.0F, FORWARD, Kits.DIAMOND_FENCER),
-                        flyer(8, ModEntities.advanced(), squad, SPECTATOR_SCALE, 2.0D, -14.0D, 1.2D, 0.0F, 0.0F, FORWARD_LEFT, Kits.MIXED_KNIGHT),
-                        flyer(9, ModEntities.advanced(), squad, SPECTATOR_SCALE, 12.0D, 12.0D, 0.4D, 3.0F, 0.0F, FORWARD, Kits.ARCHER),
-                        flyer(10, ModEntities.basic(), squad, SPECTATOR_SCALE, -46.0D, -5.0D, -1.5D, 4.0F, 2.0F, FORWARD_RIGHT, Kits.IRON_KNIGHT),
-                        flyer(11, ModEntities.basic(), squad, SPECTATOR_SCALE, -38.0D, 10.0D, -0.5D, 2.0F, 2.5F, FORWARD_LEFT, Kits.IRON_FENCER));
+                        this.flyer(
+                                6,
+                                ModEntities.legendary(),
+                                squad,
+                                SPECTATOR_SCALE,
+                                48.0D,
+                                -12.0D,
+                                6.8D,
+                                -4.0F,
+                                -3.0F,
+                                CLIMB,
+                                Kits.DIAMOND_KNIGHT),
+                        this.flyer(
+                                7,
+                                ModEntities.legendary(),
+                                squad,
+                                SPECTATOR_SCALE,
+                                56.0D,
+                                12.0D,
+                                5.5D,
+                                -5.0F,
+                                -2.0F,
+                                FORWARD,
+                                Kits.DIAMOND_FENCER),
+                        this.flyer(
+                                8,
+                                ModEntities.advanced(),
+                                squad,
+                                SPECTATOR_SCALE,
+                                2.0D,
+                                -14.0D,
+                                1.2D,
+                                0.0F,
+                                0.0F,
+                                FORWARD_LEFT,
+                                Kits.MIXED_KNIGHT),
+                        this.flyer(
+                                9,
+                                ModEntities.advanced(),
+                                squad,
+                                SPECTATOR_SCALE,
+                                12.0D,
+                                12.0D,
+                                0.4D,
+                                3.0F,
+                                0.0F,
+                                FORWARD,
+                                Kits.ARCHER),
+                        this.flyer(
+                                10,
+                                ModEntities.basic(),
+                                squad,
+                                SPECTATOR_SCALE,
+                                -46.0D,
+                                -5.0D,
+                                -1.5D,
+                                4.0F,
+                                2.0F,
+                                FORWARD_RIGHT,
+                                Kits.IRON_KNIGHT),
+                        this.flyer(
+                                11,
+                                ModEntities.basic(),
+                                squad,
+                                SPECTATOR_SCALE,
+                                -38.0D,
+                                10.0D,
+                                -0.5D,
+                                2.0F,
+                                2.5F,
+                                FORWARD_LEFT,
+                                Kits.IRON_FENCER));
         final Vec3 camera = squad.at(-74.0D * SPECTATOR_SCALE, 12.0D * SPECTATOR_SCALE, 7.0D);
-        spectate(
+        this.spectate(
                 lookingAt(camera, squad.position()),
                 level -> riders.forEach(rider -> rider.mount(level, MULTI_FLIGHT_TICKS)));
-        gallery.settle();
-        gallery.onServer(_ -> riders.forEach(Rider::steer));
-        gallery.context().waitTicks(MULTI_FLIGHT_TICKS);
-        gallery.clearHud();
-        requireVisible(MULTI_SPECTATOR, riders.size());
-        capture(MULTI_SPECTATOR);
+        this.gallery.settle();
+        this.gallery.onServer(_ -> riders.forEach(Rider::steer));
+        this.gallery.context().waitTicks(MULTI_FLIGHT_TICKS);
+        this.gallery.clearHud();
+        this.requireVisible(MULTI_SPECTATOR, riders.size());
+        this.capture(MULTI_SPECTATOR);
     }
 
     private void combatRider() {
@@ -363,13 +485,46 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final Vec3 rightFar = ahead.at(27.5D, 24.0D, 0.4D);
         final List<Rider> riders =
                 List.of(
-                        duellist(0, ModEntities.legendary(), rival, ahead.position(), RIGHT, Kits.DIAMOND_BOW_KNIGHT),
-                        duellist(1, ModEntities.advanced(), leftNear, leftFar, LEFT, Kits.IRON_AND_DIAMOND.holding(Items.BOW)),
-                        duellist(2, ModEntities.basic(), leftFar, leftNear, RIGHT, Kits.IRON.hotbar(chargedCrossbow()).offhand(Items.SHIELD)),
-                        duellist(3, ModEntities.legendary(), rightNear, rightFar, RIGHT, Kits.MOSTLY_DIAMOND.holding(Items.BOW)),
-                        duellist(4, ModEntities.advanced(), rightFar, rightNear, LEFT, Kits.IRON_AND_DIAMOND_CHEST.hotbar(chargedCrossbow()).offhand(Items.SHIELD)));
+                        this.duellist(
+                                0,
+                                ModEntities.legendary(),
+                                rival,
+                                ahead.position(),
+                                RIGHT,
+                                Kits.DIAMOND_BOW_KNIGHT),
+                        this.duellist(
+                                1,
+                                ModEntities.advanced(),
+                                leftNear,
+                                leftFar,
+                                LEFT,
+                                Kits.IRON_AND_DIAMOND.holding(Items.BOW)),
+                        this.duellist(
+                                2,
+                                ModEntities.basic(),
+                                leftFar,
+                                leftNear,
+                                RIGHT,
+                                Kits.IRON.hotbar(chargedCrossbow()).offhand(Items.SHIELD)),
+                        this.duellist(
+                                3,
+                                ModEntities.legendary(),
+                                rightNear,
+                                rightFar,
+                                RIGHT,
+                                Kits.MOSTLY_DIAMOND.holding(Items.BOW)),
+                        this.duellist(
+                                4,
+                                ModEntities.advanced(),
+                                rightFar,
+                                rightNear,
+                                LEFT,
+                                Kits.IRON_AND_DIAMOND_CHEST
+                                        .hotbar(chargedCrossbow())
+                                        .offhand(Items.SHIELD)));
         final GalleryKit kit =
-                Kits.DIAMOND.offhand(Items.SHIELD)
+                Kits.DIAMOND
+                        .offhand(Items.SHIELD)
                         .hotbar(
                                 new ItemStack(Items.DIAMOND_SWORD),
                                 new ItemStack(Items.DIAMOND_AXE),
@@ -388,8 +543,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         ahead.position(),
                         GalleryView.yawTowards(ahead.position(), rival),
                         DESERT.pitch());
-        final ClientGameTestContext context = gallery.context();
-        flyViewer(
+        final ClientGameTestContext context = this.gallery.context();
+        this.flyViewer(
                 hero,
                 ModEntities.advanced(),
                 kit,
@@ -398,7 +553,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                 () -> {
                     context.getInput().holdKey(options -> options.keyUse);
                     try {
-                        fight(
+                        this.fight(
                                 riders,
                                 viewer -> {
                                     final ServerPlayer opponent = riders.getFirst().player();
@@ -416,8 +571,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                     exchange(riders.get(1), riders.get(2));
                                     exchange(riders.get(3), riders.get(4));
                                 });
-                        freshen(kit);
-                        capture(COMBAT_RIDER);
+                        this.freshen(kit);
+                        this.capture(COMBAT_RIDER);
                     } finally {
                         context.getInput().releaseKey(options -> options.keyUse);
                     }
@@ -435,19 +590,61 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final Vec3 flankRight = arena.at(9.0D, 7.0D, 4.2D);
         final List<Rider> riders =
                 List.of(
-                        duellist(6, ModEntities.legendary(), leftNear, leftFar, LEFT, Kits.DIAMOND_BOW_KNIGHT),
-                        duellist(7, ModEntities.advanced(), leftFar, leftNear, RIGHT, Kits.IRON_AND_DIAMOND.hotbar(chargedCrossbow())),
-                        duellist(8, ModEntities.advanced(), rightNear, rightFar, RIGHT, Kits.IRON_AND_DIAMOND_CHEST.holding(Items.BOW)),
-                        duellist(9, ModEntities.basic(), rightFar, rightNear, LEFT, Kits.IRON.hotbar(chargedCrossbow()).offhand(Items.SHIELD)),
-                        duellist(10, ModEntities.legendary(), solo, flankLeft, RIGHT, Kits.DIAMOND.holding(Items.BOW)),
-                        duellist(11, ModEntities.advanced(), flankLeft, solo, LEFT, Kits.MOSTLY_DIAMOND.holding(Items.BOW).offhand(Items.SHIELD)),
-                        duellist(12, ModEntities.basic(), flankRight, solo, FORWARD_LEFT, Kits.IRON.hotbar(chargedCrossbow())));
-        spectate(
+                        this.duellist(
+                                6,
+                                ModEntities.legendary(),
+                                leftNear,
+                                leftFar,
+                                LEFT,
+                                Kits.DIAMOND_BOW_KNIGHT),
+                        this.duellist(
+                                7,
+                                ModEntities.advanced(),
+                                leftFar,
+                                leftNear,
+                                RIGHT,
+                                Kits.IRON_AND_DIAMOND.hotbar(chargedCrossbow())),
+                        this.duellist(
+                                8,
+                                ModEntities.advanced(),
+                                rightNear,
+                                rightFar,
+                                RIGHT,
+                                Kits.IRON_AND_DIAMOND_CHEST.holding(Items.BOW)),
+                        this.duellist(
+                                9,
+                                ModEntities.basic(),
+                                rightFar,
+                                rightNear,
+                                LEFT,
+                                Kits.IRON.hotbar(chargedCrossbow()).offhand(Items.SHIELD)),
+                        this.duellist(
+                                10,
+                                ModEntities.legendary(),
+                                solo,
+                                flankLeft,
+                                RIGHT,
+                                Kits.DIAMOND.holding(Items.BOW)),
+                        this.duellist(
+                                11,
+                                ModEntities.advanced(),
+                                flankLeft,
+                                solo,
+                                LEFT,
+                                Kits.MOSTLY_DIAMOND.holding(Items.BOW).offhand(Items.SHIELD)),
+                        this.duellist(
+                                12,
+                                ModEntities.basic(),
+                                flankRight,
+                                solo,
+                                FORWARD_LEFT,
+                                Kits.IRON.hotbar(chargedCrossbow())));
+        this.spectate(
                 lookingAt(arena.at(-22.0D, 4.0D, 8.5D), arena.at(0.0D, 0.0D, 1.0D)),
                 level -> riders.forEach(rider -> rider.mount(level, COMBAT_FLIGHT_TICKS)));
-        gallery.settle();
-        gallery.waitForHands();
-        fight(
+        this.gallery.settle();
+        this.gallery.waitForHands();
+        this.fight(
                 riders,
                 _ -> {
                     exchange(riders.get(0), riders.get(1));
@@ -455,7 +652,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                     exchange(riders.get(4), riders.get(5));
                     shootAt(riders.get(6), riders.get(4), 0.4D, false);
                 });
-        capture(COMBAT_SPECTATOR);
+        this.capture(COMBAT_SPECTATOR);
     }
 
     private Rider duellist(
@@ -465,11 +662,11 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
             final Vec3 opponent,
             final Input input,
             final GalleryKit kit) {
-        return new Rider(bots.get(bot), tier, lookingAt(position, opponent), input, kit);
+        return new Rider(this.bots.get(bot), tier, lookingAt(position, opponent), input, kit);
     }
 
     private void fight(final List<Rider> riders, final Consumer<ServerPlayer> volley) {
-        gallery.onServer(
+        this.gallery.onServer(
                 _ -> {
                     riders.forEach(Rider::steer);
                     riders.stream()
@@ -477,9 +674,9 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                             .filter(player -> player.getMainHandItem().is(Items.BOW))
                             .forEach(player -> player.startUsingItem(InteractionHand.MAIN_HAND));
                 });
-        gallery.context().waitTicks(COMBAT_FLIGHT_TICKS - ARROW_FLIGHT_TICKS);
-        gallery.onServer(volley);
-        gallery.context().waitTicks(ARROW_FLIGHT_TICKS);
+        this.gallery.context().waitTicks(COMBAT_FLIGHT_TICKS - ARROW_FLIGHT_TICKS);
+        this.gallery.onServer(volley);
+        this.gallery.context().waitTicks(ARROW_FLIGHT_TICKS);
     }
 
     private static void exchange(final Rider first, final Rider second) {
@@ -489,7 +686,11 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
 
     private static void shootAt(
             final Rider shooter, final Rider target, final double rise, final boolean spectral) {
-        shoot(shooter.player(), eyes(shooter.player(), 0.0D), eyes(target.player(), rise), spectral);
+        shoot(
+                shooter.player(),
+                eyes(shooter.player(), 0.0D),
+                eyes(target.player(), rise),
+                spectral);
     }
 
     private static void shoot(
@@ -508,14 +709,14 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     }
 
     private void spectate(final GalleryView view, final Consumer<ServerLevel> stage) {
-        gallery.onServer(
+        this.gallery.onServer(
                 viewer -> {
-                    clearScene(viewer, view);
+                    this.clearScene(viewer, view);
                     viewer.setGameMode(GameType.SPECTATOR);
                     view.place(viewer);
                     stage.accept(viewer.level());
                 });
-        gallery.look(view, CameraType.FIRST_PERSON);
+        this.gallery.look(view, CameraType.FIRST_PERSON);
     }
 
     /** Films the viewer from behind, reaching the hero view after {@code ticks} of flight. */
@@ -526,13 +727,14 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
             final List<Rider> riders,
             final int ticks,
             final Runnable flight) {
-        final ClientGameTestContext context = gallery.context();
+        final ClientGameTestContext context = this.gallery.context();
         final GalleryView start =
-                gallery.server()
+                this.gallery
+                        .server()
                         .computeOnServer(
                                 server -> {
-                                    final ServerPlayer viewer = gallery.viewer(server);
-                                    clearScene(viewer, hero);
+                                    final ServerPlayer viewer = this.gallery.viewer(server);
+                                    this.clearScene(viewer, hero);
                                     viewer.setGameMode(GameType.SURVIVAL);
                                     kit.equip(viewer);
                                     final GalleryView from =
@@ -544,15 +746,15 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         context.waitFor(
                 client -> client.player.getVehicle() instanceof MagicCarpetEntity,
                 SYNC_TIMEOUT_TICKS);
-        gallery.look(start, CameraType.THIRD_PERSON_BACK);
-        gallery.settle();
-        gallery.waitForHands();
+        this.gallery.look(start, CameraType.THIRD_PERSON_BACK);
+        this.gallery.settle();
+        this.gallery.waitForHands();
         context.getInput().holdKey(options -> options.keyUp);
         try {
             ClientGameTestWaits.waitForServer(
                     context,
-                    gallery.server(),
-                    server -> gallery.viewer(server).getLastClientInput().forward(),
+                    this.gallery.server(),
+                    server -> this.gallery.viewer(server).getLastClientInput().forward(),
                     SYNC_TIMEOUT_TICKS,
                     "the forward key reaches the server");
             flight.run();
@@ -563,7 +765,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
 
     private void clearScene(final ServerPlayer viewer, final GalleryView view) {
         viewer.stopRiding();
-        gallery.clearScene(viewer.level(), view.position());
+        this.gallery.clearScene(viewer.level(), view.position());
         viewer.level()
                 .getEntitiesOfClass(
                         MagicCarpetEntity.class,
@@ -573,8 +775,9 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
 
     /** Gives the viewer its vitals back, which the flight may have changed. */
     private void freshen(final GalleryKit kit) {
-        gallery.onServer(viewer -> kit.vitals().apply(viewer));
-        gallery.context()
+        this.gallery.onServer(viewer -> kit.vitals().apply(viewer));
+        this.gallery
+                .context()
                 .waitFor(
                         client ->
                                 Math.abs(client.player.getHealth() - kit.vitals().health()) < 0.1F
@@ -585,13 +788,14 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
     }
 
     private void capture(final String shot) {
-        gallery.clearHud();
-        gallery.capture(shot);
+        this.gallery.clearHud();
+        this.gallery.capture(shot);
     }
 
     /** Fails the picture when a rider is cut off by its edge or too small to recognise. */
     private void requireVisible(final String shot, final int expected) {
-        gallery.context()
+        this.gallery
+                .context()
                 .runOnClient(
                         client -> {
                             int riders = 0;
@@ -624,7 +828,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                         shot + ": " + player.getScoreboardName() + " too small");
                                 riders++;
                             }
-                            ClientGameTestScenes.require(riders == expected, shot + ": found " + riders + " riders");
+                            ClientGameTestScenes.require(
+                                    riders == expected, shot + ": found " + riders + " riders");
                         });
     }
 
@@ -669,7 +874,8 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
         final MagicCarpetEntity carpet =
                 spawnCarpet(player.level(), tier, start.position(), start.yaw());
         start.place(player);
-        ClientGameTestScenes.require(player.startRiding(carpet), player.getScoreboardName() + " must mount " + tier);
+        ClientGameTestScenes.require(
+                player.startRiding(carpet), player.getScoreboardName() + " must mount " + tier);
     }
 
     private static MagicCarpetEntity spawnCarpet(

@@ -1,6 +1,5 @@
 package io.github.brainage04.magic_carpet;
 
-import io.github.brainage04.magic_carpet.gametest.ServerGameTest;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.JsonOps;
@@ -8,6 +7,7 @@ import io.github.brainage04.magic_carpet.entity.ModEntities;
 import io.github.brainage04.magic_carpet.entity.custom.CarpetMotion;
 import io.github.brainage04.magic_carpet.entity.custom.CarpetTier;
 import io.github.brainage04.magic_carpet.entity.custom.MagicCarpetEntity;
+import io.github.brainage04.magic_carpet.gametest.ServerGameTest;
 import io.github.brainage04.magic_carpet.item.ModItems;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
