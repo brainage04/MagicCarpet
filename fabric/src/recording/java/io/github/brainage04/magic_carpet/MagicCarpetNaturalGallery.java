@@ -38,6 +38,8 @@ import net.minecraft.world.phys.Vec3;
 /** Takes the six store pictures of Magic Carpet, and its close-ups when asked for by name. */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
+    // The previous shot leaves the viewer on a carpet far away.
+    private static final double NEAR_BLOCKS = 1.5D;
     private static final String THREE_TIERS = "01-three-tiers";
     private static final String BASIC_FLIGHT = "02-basic-flight";
     private static final String MULTI_RIDER = "03-multiplayer-flying-rider-pov";
@@ -379,7 +381,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
             final Input input,
             final GalleryKit kit) {
         return new Rider(
-                this.bots.get(bot),
+                this.bots.get(bot % this.bots.size()),
                 tier,
                 new GalleryView(
                         hero.at(ahead * scale, right * scale, up), hero.yaw() + turn, pitch),
@@ -662,7 +664,12 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
             final Vec3 opponent,
             final Input input,
             final GalleryKit kit) {
-        return new Rider(this.bots.get(bot), tier, lookingAt(position, opponent), input, kit);
+        return new Rider(
+                this.bots.get(bot % this.bots.size()),
+                tier,
+                lookingAt(position, opponent),
+                input,
+                kit);
     }
 
     private void fight(final List<Rider> riders, final Consumer<ServerPlayer> volley) {
@@ -744,7 +751,9 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                     return from;
                                 });
         context.waitFor(
-                client -> client.player.getVehicle() instanceof MagicCarpetEntity,
+                client ->
+                        client.player.getVehicle() instanceof MagicCarpetEntity carpet
+                                && carpet.position().closerThan(start.position(), NEAR_BLOCKS),
                 SYNC_TIMEOUT_TICKS);
         this.gallery.look(start, CameraType.THIRD_PERSON_BACK);
         this.gallery.settle();
