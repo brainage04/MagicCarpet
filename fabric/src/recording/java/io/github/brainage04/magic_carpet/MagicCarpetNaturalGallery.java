@@ -545,7 +545,6 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                         ahead.position(),
                         GalleryView.yawTowards(ahead.position(), rival),
                         DESERT.pitch());
-        final ClientGameTestContext context = this.gallery.context();
         this.flyViewer(
                 hero,
                 ModEntities.advanced(),
@@ -553,31 +552,21 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                 riders,
                 COMBAT_FLIGHT_TICKS,
                 () -> {
-                    context.getInput().holdKey(options -> options.keyUse);
-                    try {
-                        this.fight(
-                                riders,
-                                viewer -> {
-                                    final ServerPlayer opponent = riders.getFirst().player();
-                                    final GalleryView from = ahead.movedTo(viewer.position());
-                                    shoot(
-                                            viewer,
-                                            from.at(2.8D, 0.0D, EYE_HEIGHT - 0.2D),
-                                            eyes(opponent, 0.3D),
-                                            false);
-                                    shoot(
-                                            opponent,
-                                            eyes(opponent, 0.0D),
-                                            from.at(3.6D, -1.2D, EYE_HEIGHT + 0.4D),
-                                            true);
-                                    exchange(riders.get(1), riders.get(2));
-                                    exchange(riders.get(3), riders.get(4));
-                                });
-                        this.freshen(kit);
-                        this.capture(COMBAT_RIDER);
-                    } finally {
-                        context.getInput().releaseKey(options -> options.keyUse);
-                    }
+                    this.fight(
+                            riders,
+                            viewer -> {
+                                final ServerPlayer opponent = riders.getFirst().player();
+                                final GalleryView from = ahead.movedTo(viewer.position());
+                                shoot(
+                                        opponent,
+                                        eyes(opponent, 0.0D),
+                                        from.at(3.6D, -1.2D, EYE_HEIGHT + 0.4D),
+                                        true);
+                                exchange(riders.get(1), riders.get(2));
+                                exchange(riders.get(3), riders.get(4));
+                            });
+                    this.freshen(kit);
+                    this.capture(COMBAT_RIDER);
                 });
     }
 
