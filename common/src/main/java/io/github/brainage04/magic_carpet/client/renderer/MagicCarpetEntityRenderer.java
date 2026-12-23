@@ -22,6 +22,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.metadata.texture.TextureMetadataSection;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -77,7 +78,7 @@ public class MagicCarpetEntityRenderer
             this.glowingBodies[shape] = this.models[shape].body();
         }
         final Optional<Resource> resource = resources.getResource(glowTexture);
-        if (resource.isEmpty()) {
+        if (resource.isEmpty() || isBlurred(resource.get(), glowTexture)) {
             return;
         }
         try (InputStream stream = resource.get().open();
@@ -87,6 +88,19 @@ public class MagicCarpetEntityRenderer
             }
         } catch (IOException e) {
             MagicCarpet.LOGGER.warn("Failed to read {}, drawing it on every face", glowTexture, e);
+        }
+    }
+
+    /** Blur also shows a texel on the faces next to its own. */
+    private static boolean isBlurred(final Resource resource, final Identifier texture) {
+        try {
+            return resource.metadata()
+                    .getSection(TextureMetadataSection.TYPE)
+                    .map(TextureMetadataSection::blur)
+                    .orElse(TextureMetadataSection.DEFAULT_BLUR);
+        } catch (IOException e) {
+            MagicCarpet.LOGGER.warn("Failed to read the metadata of {}", texture, e);
+            return true;
         }
     }
 

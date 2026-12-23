@@ -99,7 +99,30 @@ public final class MagicCarpetBodyMesh {
     private static final MagicCarpetBodyMesh CURLED = create(true);
 
     /** One face. {@code ny} is only set for a face that lies along the bending surface. */
-    private record Quad(float[] vertices, float nx, float ny, float nz, float zFrom, float zTo) {}
+    private record Quad(
+            float[] vertices,
+            float nx,
+            float ny,
+            float nz,
+            float zFrom,
+            float zTo,
+            int stationFrom,
+            int stationTo) {
+        Quad(
+                final float[] vertices,
+                final float nx,
+                final float ny,
+                final float nz,
+                final float zFrom,
+                final float zTo) {
+            this(vertices, nx, ny, nz, zFrom, zTo, stationAt(zFrom), stationAt(zTo));
+        }
+    }
+
+    // written by every draw, which only the render thread does
+    private final float[] stationHeights = new float[STATIONS.length];
+    private final Vector3f normal = new Vector3f();
+    private final Vector3f position = new Vector3f();
 
     private final Quad[] quads;
 
@@ -147,19 +170,20 @@ public final class MagicCarpetBodyMesh {
             final int light,
             final int overlay,
             final int color) {
-        final float[] heights = carpet.heights();
-        final Vector3f normal = new Vector3f();
-        final Vector3f position = new Vector3f();
+        for (int station = 0; station < STATIONS.length; station++) {
+            this.stationHeights[station] = heightAt(carpet.heights(), STATIONS[station]);
+        }
         for (final Quad quad : this.quads) {
+            final float heightFrom = this.stationHeights[quad.stationFrom];
+            final float heightTo = this.stationHeights[quad.stationTo];
             if (quad.ny == 0.0F) {
-                pose.transformNormal(quad.nx, 0.0F, quad.nz, normal);
+                pose.transformNormal(quad.nx, 0.0F, quad.nz, this.normal);
             } else {
                 final float dz = quad.zTo - quad.zFrom;
-                final float dh =
-                        heightAt(heights, quad.zTo - MagicCarpetPose.FRONT_Z)
-                                - heightAt(heights, quad.zFrom - MagicCarpetPose.FRONT_Z);
+                final float dh = heightTo - heightFrom;
                 final float length = Mth.sqrt(dz * dz + dh * dh);
-                pose.transformNormal(0.0F, quad.ny * dz / length, -quad.ny * dh / length, normal);
+                pose.transformNormal(
+                        0.0F, quad.ny * dz / length, -quad.ny * dh / length, this.normal);
             }
             final float[] vertices = quad.vertices;
             for (int i = 0; i < vertices.length; i += VERTEX_FLOATS) {
@@ -167,22 +191,22 @@ public final class MagicCarpetBodyMesh {
                 pose.pose()
                         .transformPosition(
                                 vertices[i] / BLOCK_SCALE,
-                                (vertices[i + 1] + heightAt(heights, z - MagicCarpetPose.FRONT_Z))
+                                (vertices[i + 1] + (z == quad.zFrom ? heightFrom : heightTo))
                                         / BLOCK_SCALE,
                                 z / BLOCK_SCALE,
-                                position);
+                                this.position);
                 buffer.addVertex(
-                        position.x(),
-                        position.y(),
-                        position.z(),
+                        this.position.x(),
+                        this.position.y(),
+                        this.position.z(),
                         color,
                         vertices[i + 3],
                         vertices[i + 4],
                         overlay,
                         light,
-                        normal.x(),
-                        normal.y(),
-                        normal.z());
+                        this.normal.x(),
+                        this.normal.y(),
+                        this.normal.z());
             }
         }
     }
@@ -501,6 +525,14 @@ public final class MagicCarpetBodyMesh {
         vertices[start + 2] = z;
         vertices[start + 3] = box.u(side, x, localZ) / TEXTURE_WIDTH;
         vertices[start + 4] = box.v(side, y, localZ) / TEXTURE_HEIGHT;
+    }
+
+    private static int stationAt(final float z) {
+        final int station = Arrays.binarySearch(STATIONS, z - MagicCarpetPose.FRONT_Z);
+        if (station < 0) {
+            throw new IllegalArgumentException("no vertex ring at " + z);
+        }
+        return station;
     }
 
     private static float heightAt(final float[] heights, final float offset) {
