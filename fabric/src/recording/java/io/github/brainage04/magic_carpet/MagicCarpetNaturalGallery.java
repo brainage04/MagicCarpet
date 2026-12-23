@@ -449,7 +449,7 @@ public final class MagicCarpetNaturalGallery implements FabricClientGameTest {
                                 SPECTATOR_SCALE,
                                 -46.0D,
                                 -5.0D,
-                                -1.5D,
+                                1.5D,
                                 4.0F,
                                 2.0F,
                                 FORWARD_RIGHT,
