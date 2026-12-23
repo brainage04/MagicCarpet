@@ -53,6 +53,8 @@ public final class MagicCarpetBodyMesh {
 
     private static final int QUAD_VERTICES = 4;
     private static final int VERTEX_FLOATS = 5;
+    private static final int U_OFFSET = 3;
+    private static final int V_OFFSET = 4;
     private static final int ALPHA_SHIFT = 24;
 
     private static final Box[] SLABS = createSlabs();
@@ -145,10 +147,10 @@ public final class MagicCarpetBodyMesh {
         float minV = 1.0F;
         float maxV = 0.0F;
         for (int i = 0; i < quad.vertices.length; i += VERTEX_FLOATS) {
-            minU = Math.min(minU, quad.vertices[i + 3]);
-            maxU = Math.max(maxU, quad.vertices[i + 3]);
-            minV = Math.min(minV, quad.vertices[i + 4]);
-            maxV = Math.max(maxV, quad.vertices[i + 4]);
+            minU = Math.min(minU, quad.vertices[i + U_OFFSET]);
+            maxU = Math.max(maxU, quad.vertices[i + U_OFFSET]);
+            minV = Math.min(minV, quad.vertices[i + V_OFFSET]);
+            maxV = Math.max(maxV, quad.vertices[i + V_OFFSET]);
         }
         final int endX = Mth.ceil(maxU * texture.getWidth());
         final int endY = Mth.ceil(maxV * texture.getHeight());
@@ -199,8 +201,8 @@ public final class MagicCarpetBodyMesh {
                         this.position.y(),
                         this.position.z(),
                         color,
-                        vertices[i + 3],
-                        vertices[i + 4],
+                        vertices[i + U_OFFSET],
+                        vertices[i + V_OFFSET],
                         overlay,
                         light,
                         this.normal.x(),
@@ -465,7 +467,7 @@ public final class MagicCarpetBodyMesh {
         putVertex(vertices, 0, box, side, x1, y, zFirst);
         putVertex(vertices, 1, box, side, x0, y, zFirst);
         putVertex(vertices, 2, box, side, x0, y, zLast);
-        putVertex(vertices, 3, box, side, x1, y, zLast);
+        putVertex(vertices, QUAD_VERTICES - 1, box, side, x1, y, zLast);
         quads.add(new Quad(vertices, 0.0F, up ? 1.0F : -1.0F, 0.0F, zFrom, zTo));
     }
 
@@ -485,7 +487,7 @@ public final class MagicCarpetBodyMesh {
         putVertex(vertices, 0, box, side, x, y0, zFirst);
         putVertex(vertices, 1, box, side, x, y0, zLast);
         putVertex(vertices, 2, box, side, x, y1, zLast);
-        putVertex(vertices, 3, box, side, x, y1, zFirst);
+        putVertex(vertices, QUAD_VERTICES - 1, box, side, x, y1, zFirst);
         quads.add(new Quad(vertices, west ? -1.0F : 1.0F, 0.0F, 0.0F, zFrom, zTo));
     }
 
@@ -505,7 +507,7 @@ public final class MagicCarpetBodyMesh {
         putVertex(vertices, 0, box, side, xFirst, y0, z);
         putVertex(vertices, 1, box, side, xLast, y0, z);
         putVertex(vertices, 2, box, side, xLast, y1, z);
-        putVertex(vertices, 3, box, side, xFirst, y1, z);
+        putVertex(vertices, QUAD_VERTICES - 1, box, side, xFirst, y1, z);
         quads.add(new Quad(vertices, 0.0F, 0.0F, north ? -1.0F : 1.0F, z, z));
     }
 
@@ -522,8 +524,8 @@ public final class MagicCarpetBodyMesh {
         vertices[start] = x;
         vertices[start + 1] = y;
         vertices[start + 2] = z;
-        vertices[start + 3] = box.u(side, x, localZ) / TEXTURE_WIDTH;
-        vertices[start + 4] = box.v(side, y, localZ) / TEXTURE_HEIGHT;
+        vertices[start + U_OFFSET] = box.u(side, x, localZ) / TEXTURE_WIDTH;
+        vertices[start + V_OFFSET] = box.v(side, y, localZ) / TEXTURE_HEIGHT;
     }
 
     private static int stationAt(final float z) {
