@@ -1,5 +1,6 @@
 package io.github.brainage04.magic_carpet.client.renderer;
 
+import com.google.gson.JsonParseException;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -91,14 +92,13 @@ public class MagicCarpetEntityRenderer
         }
     }
 
-    /** Blur also shows a texel on the faces next to its own. */
     private static boolean isBlurred(final Resource resource, final Identifier texture) {
         try {
             return resource.metadata()
                     .getSection(TextureMetadataSection.TYPE)
                     .map(TextureMetadataSection::blur)
                     .orElse(TextureMetadataSection.DEFAULT_BLUR);
-        } catch (IOException e) {
+        } catch (IOException | JsonParseException e) {
             MagicCarpet.LOGGER.warn("Failed to read the metadata of {}", texture, e);
             return true;
         }
