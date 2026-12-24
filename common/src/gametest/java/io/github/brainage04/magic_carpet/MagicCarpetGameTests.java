@@ -582,6 +582,9 @@ public final class MagicCarpetGameTests {
             assertTrue(
                     carpet.getZ() > origin.z,
                     "Player's input must move the carpet with a mob aboard");
+            rider.setYRot(90);
+            carpet.tick();
+            assertNear(90, carpet.getYRot(), 0.01, "The carpet must turn with its rider at once");
             assertTrue(sheep.getVehicle() == carpet, "Taking control must not eject the mob");
             rider.stopRiding();
             assertTrue(
