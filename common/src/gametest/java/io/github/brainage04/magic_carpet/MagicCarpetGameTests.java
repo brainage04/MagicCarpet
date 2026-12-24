@@ -46,6 +46,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.fish.Cod;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Input;
@@ -558,6 +559,27 @@ public final class MagicCarpetGameTests {
                     "Dropped item must keep the carpet's name");
             drops.getFirst().discard();
             original.discard();
+        }
+        helper.succeed();
+    }
+
+    @ServerGameTest
+    public static void passingMobsBoardButFishDoNot(final GameTestHelper helper) {
+        final MagicCarpetEntity carpet =
+                ModEntities.basic().create(helper.getLevel(), EntitySpawnReason.COMMAND);
+        final BlockPos spot = new BlockPos(3, 3, 3);
+        final Cod cod = helper.spawn(EntityTypes.COD, spot);
+        try {
+            carpet.setPos(cod.position());
+            carpet.tick();
+            assertTrue(cod.getVehicle() == null, "A fish must not board");
+            final Sheep sheep = helper.spawn(EntityTypes.SHEEP, spot);
+            carpet.setPos(sheep.position());
+            carpet.tick();
+            assertTrue(sheep.getVehicle() == carpet, "A sheep the carpet touches must board");
+        } finally {
+            carpet.ejectPassengers();
+            carpet.discard();
         }
         helper.succeed();
     }
