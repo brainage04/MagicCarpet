@@ -12,8 +12,6 @@ MagicCarpet is a client and server Fabric and NeoForge mod for Minecraft 26.3 th
 | Advanced | 1 basic carpet, 2 blaze rods, 2 breeze rods and 4 gold blocks | 24 / 12 blocks/s | 1 second | 2 seconds |
 | Legendary | 1 advanced carpet, 1 nether star, 2 dragon's breath, 2 diamond blocks and 3 shulker shells | 48 / 24 blocks/s | 0.5 seconds | 1 second |
 
-### Details
-
 - Acceleration times are to 99% of top speed and coasting times are to 1%. Releasing the controls, or dismounting, lets the carpet coast to a stop
 - Horizontal and vertical speeds are independent, so climbing or descending while moving at full horizontal speed is about 12% faster overall
 - Each carpet can carry two passengers, and a player steers when sharing a carpet with a mob
