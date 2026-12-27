@@ -8,7 +8,7 @@ MagicCarpet is a client and server Fabric and NeoForge mod for Minecraft 26.3 th
 
 | Tier | Recipe | Speed (horizontal / vertical) | Accelerating | Coasting |
 |---|---|---|---|---|
-| Basic | 6 wool of any colour and 3 phantom membranes | 12 / 6 blocks/s | 2 seconds | 4 seconds |
+| Basic | 6 wool of any color and 3 phantom membranes | 12 / 6 blocks/s | 2 seconds | 4 seconds |
 | Advanced | 1 basic carpet, 2 blaze rods, 2 breeze rods and 4 gold blocks | 24 / 12 blocks/s | 1 second | 2 seconds |
 | Legendary | 1 advanced carpet, 1 nether star, 2 dragon's breath, 2 diamond blocks and 3 shulker shells | 48 / 24 blocks/s | 0.5 seconds | 1 second |
 

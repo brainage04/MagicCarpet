@@ -2,6 +2,11 @@ plugins {
 	id 'info.solidsoft.pitest' version '1.19.0'
 }
 
+clientGameTestRecorder {
+	// RiderWatch.holdFor times the flight controls with the wall clock.
+	realPace = true
+}
+
 dependencies {
 	// jqwik 1.10.2 is built on JUnit Platform 1.14, so the JUnit modules follow the same release line.
 	testImplementation platform('org.junit:junit-bom:5.14.4')
