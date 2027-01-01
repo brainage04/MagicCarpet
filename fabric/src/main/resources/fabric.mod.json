@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "Adds three tiers of craftable magic flying carpets",
+  "authors": ["brainage04"],
+  "contact": {"homepage": "https://github.com/brainage04/MagicCarpet", "sources": "https://github.com/brainage04/MagicCarpet", "issues": "https://github.com/brainage04/MagicCarpet/issues"},
+  "license": "MIT",
+  "icon": "assets/magic_carpet/icon.png",
+  "environment": "*",
+  "entrypoints": {"main": ["io.github.brainage04.magic_carpet.fabric.MagicCarpetFabric"], "client": ["io.github.brainage04.magic_carpet.fabric.MagicCarpetFabricClient"]},
+  "mixins": ["magic_carpet.mixins.json"],
+  "depends": {"fabricloader": ">=0.19.5", "minecraft": "~${minecraft_version}", "java": ">=${java_version}", "fabric-api": "*"}
+}

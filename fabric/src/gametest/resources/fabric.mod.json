@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "${mod_id}-gametest",
+	"version": "${mod_version}",
+	"name": "${mod_name} Game Tests",
+	"icon": "assets/magic_carpet/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"io.github.brainage04.magic_carpet.MagicCarpetClientGameTest",
+			"io.github.brainage04.magic_carpet.MagicCarpetVanillaServerClientGameTest"
+		],
+		"fabric-gametest": [
+			"io.github.brainage04.magic_carpet.gametest.FabricServerGameTests"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=${java_version}",
+		"fabric-api": "*",
+		"magic_carpet": "${mod_version}"
+	}
+}

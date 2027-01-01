@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "io.github.brainage04.magic_carpet.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+  ],
+  "client": [
+    "HotbarMixin",
+    "LocalPlayerMixin",
+    "MultiPlayerGameModeMixin"
+  ],
+  "server": [
+  ],
+  "injectors": {
+    "defaultRequire": 1
+	}
+}
