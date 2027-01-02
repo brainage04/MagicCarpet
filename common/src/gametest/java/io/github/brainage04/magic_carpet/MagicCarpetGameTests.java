@@ -50,13 +50,17 @@ import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.PressurePlateBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -176,6 +180,87 @@ public final class MagicCarpetGameTests {
         assertNear(
                 0, carpet.getDeltaMovement().z, 0, "Collision must cancel velocity into the wall");
         carpet.discard();
+        helper.succeed();
+    }
+
+    @ServerGameTest
+    public static void movingCarpetCollidesWithEntities(final GameTestHelper helper) {
+        final Sheep obstacle =
+                EntityTypes.SHEEP.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+        obstacle.setPos(helper.absoluteVec(new Vec3(4.5, 2, 4.5)));
+        assertTrue(helper.getLevel().addFreshEntity(obstacle), "The obstacle must be in the level");
+        final MagicCarpetEntity carpet =
+                ModEntities.legendary().create(helper.getLevel(), EntitySpawnReason.COMMAND);
+        try {
+            carpet.setPos(helper.absoluteVec(new Vec3(4.5, 2, 1.5)));
+            carpet.setDeltaMovement(0, 0, 2.4);
+            carpet.tick();
+            assertTrue(
+                    carpet.getBoundingBox().maxZ <= obstacle.getBoundingBox().minZ + 0.0001,
+                    "A moving carpet must not pass through a pushable entity");
+            assertTrue(carpet.horizontalCollision, "Entity contact must register as a collision");
+            assertTrue(
+                    carpet.getDeltaMovement().z <= 0, "The carpet must stop moving into the sheep");
+        } finally {
+            carpet.discard();
+            obstacle.discard();
+        }
+        helper.succeed();
+    }
+
+    @ServerGameTest
+    public static void carpetIsPushable(final GameTestHelper helper) {
+        final MagicCarpetEntity carpet =
+                ModEntities.basic().create(helper.getLevel(), EntitySpawnReason.COMMAND);
+        final Sheep pusher = EntityTypes.SHEEP.create(helper.getLevel(), EntitySpawnReason.COMMAND);
+        carpet.setPos(helper.absoluteVec(new Vec3(3.5, 2, 3.5)));
+        pusher.setPos(carpet.position().add(1.0, 0.0, 0.0));
+        pusher.push(carpet);
+        assertTrue(
+                carpet.getDeltaMovement().lengthSqr() > 0.0,
+                "A living entity walking into a carpet must push the carpet");
+        carpet.discard();
+        pusher.discard();
+        helper.succeed();
+    }
+
+    @ServerGameTest
+    public static void carpetPressesPressurePlate(final GameTestHelper helper) {
+        final BlockPos platePos = new BlockPos(3, 2, 3);
+        helper.setBlock(new BlockPos(3, 1, 3), Blocks.STONE);
+        helper.setBlock(platePos, Blocks.OAK_PRESSURE_PLATE);
+        final MagicCarpetEntity carpet =
+                ModEntities.basic().create(helper.getLevel(), EntitySpawnReason.COMMAND);
+        try {
+            carpet.setPos(helper.absoluteVec(Vec3.atBottomCenterOf(platePos)));
+            assertTrue(helper.getLevel().addFreshEntity(carpet), "The carpet must be in the level");
+            carpet.setOldPosAndRot();
+            carpet.tick();
+            assertTrue(
+                    helper.getBlockState(platePos).getValue(PressurePlateBlock.POWERED),
+                    "A carpet resting on a pressure plate must press it");
+        } finally {
+            carpet.discard();
+        }
+        helper.succeed();
+    }
+
+    @ServerGameTest
+    public static void pickBlockReturnsTierItem(final GameTestHelper helper) {
+        final EntityType<?>[] types = {
+            ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary()
+        };
+        final Item[] items = {ModItems.basic(), ModItems.advanced(), ModItems.legendary()};
+        for (int tier = 0; tier < types.length; tier++) {
+            final MagicCarpetEntity carpet =
+                    (MagicCarpetEntity)
+                            types[tier].create(helper.getLevel(), EntitySpawnReason.COMMAND);
+            final ItemStack picked = carpet.getPickResult();
+            assertTrue(
+                    picked != null && picked.is(items[tier]) && picked.getCount() == 1,
+                    "Picking a " + types[tier] + " must return its carpet item, found " + picked);
+            carpet.discard();
+        }
         helper.succeed();
     }
 
@@ -945,6 +1030,30 @@ public final class MagicCarpetGameTests {
         helper.succeed();
     }
 
+    @ServerGameTest(skyAccess = true)
+    public static void landingPlaysNoCarpetStepSound(final GameTestHelper helper) {
+        final BlockPos floor = new BlockPos(3, 1, 3);
+        placeFloor(helper, floor);
+        final RecordingRider rider = mockRider(helper);
+        final RecordingCarpet carpet =
+                new RecordingCarpet(ModEntities.legendary(), helper.getLevel());
+        final Vec3 start = helper.absoluteVec(Vec3.atBottomCenterOf(floor).add(0, 10, 0));
+        try {
+            carpet.setPos(start);
+            assertTrue(rider.startRiding(carpet), "Rider could not mount the carpet");
+            descend(rider, carpet, start, true);
+            assertTrue(carpet.onGround(), "The carpet must reach the ground");
+            assertTrue(
+                    carpet.stepSounds == 0,
+                    "A landing must play no block step sound, played " + carpet.stepSounds);
+        } finally {
+            rider.stopRiding();
+            carpet.discard();
+            rider.discard();
+        }
+        helper.succeed();
+    }
+
     private static void placeFloor(final GameTestHelper helper, final BlockPos centre) {
         for (int x = -2; x <= 2; x++) {
             for (int z = -2; z <= 2; z++) {
@@ -1017,6 +1126,19 @@ public final class MagicCarpetGameTests {
         public void playSound(final SoundEvent sound, final float volume, final float pitch) {
             this.sounds.add(sound);
             super.playSound(sound, volume, pitch);
+        }
+    }
+
+    private static final class RecordingCarpet extends MagicCarpetEntity {
+        int stepSounds;
+
+        RecordingCarpet(final EntityType<? extends VehicleEntity> entityType, final Level world) {
+            super(entityType, world);
+        }
+
+        @Override
+        protected void playStepSound(final BlockPos pos, final BlockState state) {
+            this.stepSounds++;
         }
     }
 
