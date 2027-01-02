@@ -23,7 +23,9 @@ import net.minecraft.world.entity.monster.creaking.Creaking;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -113,8 +115,23 @@ public class MagicCarpetEntity extends VehicleEntity {
     }
 
     @Override
+    public boolean canCollideWith(final Entity entity) {
+        return AbstractBoat.canVehicleCollide(this, entity);
+    }
+
+    @Override
+    public boolean isPushable() {
+        return true;
+    }
+
+    @Override
     public boolean isPickable() {
         return !this.isRemoved();
+    }
+
+    @Override
+    public ItemStack getPickResult() {
+        return new ItemStack(this.tier().dropItem());
     }
 
     @Override
@@ -157,6 +174,10 @@ public class MagicCarpetEntity extends VehicleEntity {
         if (this.isLocalInstanceAuthoritative()) {
             this.updateVelocity();
         }
+
+        // Apply the blocks the carpet moved through, as boats and minecarts do: pressure plates,
+        // tripwires and inside-block effects such as fire and rain.
+        this.applyEffectsFromBlocks();
 
         if (this.level().isClientSide()) {
             this.drawnMovement = this.position().subtract(this.xo, this.yo, this.zo);
@@ -234,6 +255,12 @@ public class MagicCarpetEntity extends VehicleEntity {
     @Override
     public boolean isNoGravity() {
         return true;
+    }
+
+    @Override
+    protected Entity.MovementEmission getMovementEmission() {
+        // Boats and minecarts emit block events but never step sounds; a landing must stay silent.
+        return Entity.MovementEmission.EVENTS;
     }
 
     /**
