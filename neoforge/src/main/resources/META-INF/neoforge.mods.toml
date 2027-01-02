@@ -18,7 +18,7 @@ config="magic_carpet.mixins.json"
 [[dependencies.magic_carpet]]
 modId="neoforge"
 type="required"
-versionRange="[26.3.0.99,)"
+versionRange="[26.4.0.0-beta,)"
 ordering="NONE"
 side="BOTH"
 

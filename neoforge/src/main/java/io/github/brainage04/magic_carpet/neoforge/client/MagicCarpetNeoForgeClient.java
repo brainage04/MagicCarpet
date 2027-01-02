@@ -3,32 +3,32 @@ package io.github.brainage04.magic_carpet.neoforge.client;
 import io.github.brainage04.magic_carpet.MagicCarpet;
 import io.github.brainage04.magic_carpet.client.ServerSupport;
 import io.github.brainage04.magic_carpet.client.renderer.MagicCarpetEntityRenderer;
-import io.github.brainage04.magic_carpet.entity.ModEntities;
-import io.github.brainage04.magic_carpet.entity.custom.MagicCarpetEntity;
 import io.github.brainage04.magic_carpet.item.ModItems;
-import java.util.List;
-import net.minecraft.world.entity.EntityType;
+import io.github.brainage04.magic_carpet.neoforge.NeoForgePlatform;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 
 @Mod(value = MagicCarpet.MOD_ID, dist = Dist.CLIENT)
 public final class MagicCarpetNeoForgeClient {
-    public MagicCarpetNeoForgeClient(final IEventBus modBus) {
-        modBus.addListener(this::registerRenderers);
-        modBus.addListener(this::registerLayers);
-        modBus.addListener(MagicCarpetNeoForgeClient::addCreativeItems);
+    private static final DependentDeferredRegister.EntityRenderers ENTITY_RENDERERS =
+            DependentDeferredRegister.createEntityRenderers(MagicCarpet.MOD_ID);
+
+    static {
+        for (final var holder : NeoForgePlatform.entityHolders()) {
+            ENTITY_RENDERERS.registerRenderer(
+                    holder, context -> new MagicCarpetEntityRenderer(context, holder.get()));
+        }
     }
 
-    private void registerRenderers(final EntityRenderersEvent.RegisterRenderers event) {
-        for (EntityType<MagicCarpetEntity> type :
-                List.of(ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary())) {
-            event.registerEntityRenderer(
-                    type, context -> new MagicCarpetEntityRenderer(context, type));
-        }
+    public MagicCarpetNeoForgeClient(final IEventBus modBus) {
+        ENTITY_RENDERERS.register(modBus);
+        modBus.addListener(this::registerLayers);
+        modBus.addListener(MagicCarpetNeoForgeClient::addCreativeItems);
     }
 
     private void registerLayers(final EntityRenderersEvent.RegisterLayerDefinitions event) {

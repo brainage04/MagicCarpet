@@ -154,7 +154,7 @@ public class MagicCarpetEntity extends VehicleEntity {
     @Override
     protected void addPassenger(final Entity passenger) {
         if (!this.isVehicle()) {
-            this.playSound(SoundEvents.WOOL_PLACE);
+            this.playSound(SoundEvents.WOOL.placeSound().orElseThrow().value());
         }
         super.addPassenger(passenger);
     }
@@ -163,7 +163,7 @@ public class MagicCarpetEntity extends VehicleEntity {
     protected void removePassenger(final Entity passenger) {
         super.removePassenger(passenger);
         if (!this.isVehicle()) {
-            this.playSound(SoundEvents.WOOL_STEP);
+            this.playSound(SoundEvents.WOOL.stepSound().orElseThrow().value());
         }
     }
 
@@ -205,7 +205,7 @@ public class MagicCarpetEntity extends VehicleEntity {
         final double maxSpeed = this.tier().maxSpeed();
         final float pitch =
                 (float)
-                        Mth.clamp(
+                        Math.clamp(
                                 (movement.y - (cos * movement.z - sin * movement.x))
                                         / maxSpeed
                                         * MAX_TILT_PITCH,
@@ -213,7 +213,7 @@ public class MagicCarpetEntity extends VehicleEntity {
                                 MAX_TILT_PITCH);
         final float roll =
                 (float)
-                        Mth.clamp(
+                        Math.clamp(
                                 (sin * movement.z + cos * movement.x) / maxSpeed * MAX_TILT_ROLL,
                                 -MAX_TILT_ROLL,
                                 MAX_TILT_ROLL);
@@ -224,10 +224,21 @@ public class MagicCarpetEntity extends VehicleEntity {
                 CarpetMotion.tiltReach(
                         easedPitch, easedRoll, CarpetMotion.MAX_VERTICAL_SHARE * maxSpeed);
         final float share = CarpetMotion.tiltShare(reach, this.groundGap(movement, reach));
+        // MC 26.4.1's Mth.approach delegates to Math.clamp, which throws IllegalArgumentException
+        // on (+0.0f, -0.0f) because Float.compare(+0.0f, -0.0f) > 0 while -0.0f < +0.0f is false.
+        // Adding 0.0F normalizes -0.0f (e.g. negative tilt * 0.0f ground share) to +0.0f.
         this.renderPitch =
-                Mth.approach(this.renderPitch, easedPitch * share, CarpetMotion.MAX_TILT_STEP);
+                Mth.approach(
+                                this.renderPitch + 0.0F,
+                                easedPitch * share + 0.0F,
+                                CarpetMotion.MAX_TILT_STEP)
+                        + 0.0F;
         this.renderRoll =
-                Mth.approach(this.renderRoll, easedRoll * share, CarpetMotion.MAX_TILT_STEP);
+                Mth.approach(
+                                this.renderRoll + 0.0F,
+                                easedRoll * share + 0.0F,
+                                CarpetMotion.MAX_TILT_STEP)
+                        + 0.0F;
     }
 
     /**
@@ -273,10 +284,7 @@ public class MagicCarpetEntity extends VehicleEntity {
      */
     @Override
     protected void checkFallDamage(
-            final double ya,
-            final boolean onGround,
-            final BlockState onState,
-            final BlockPos pos) {}
+            final boolean onGround, final BlockState onState, final BlockPos pos) {}
 
     @Override
     public boolean isClientAuthoritative() {

@@ -6,7 +6,6 @@ import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -42,7 +41,7 @@ public class MagicCarpetFlightSound extends AbstractTickableSoundInstance {
     /** The elytra's volume for a movement of {@code speedSqr} squared blocks a tick. */
     public static float volumeFor(final double speedSqr) {
         return speedSqr >= MIN_AUDIBLE_SPEED_SQR
-                ? Mth.clamp((float) speedSqr / FULL_VOLUME_SPEED_SQR, 0.0F, 1.0F)
+                ? Math.clamp((float) speedSqr / FULL_VOLUME_SPEED_SQR, 0.0F, 1.0F)
                 : 0.0F;
     }
 

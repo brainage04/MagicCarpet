@@ -11,5 +11,5 @@
   "environment": "*",
   "entrypoints": {"main": ["io.github.brainage04.magic_carpet.fabric.MagicCarpetFabric"], "client": ["io.github.brainage04.magic_carpet.fabric.MagicCarpetFabricClient"]},
   "mixins": ["magic_carpet.mixins.json"],
-  "depends": {"fabricloader": ">=0.19.5", "minecraft": "~${minecraft_version}", "java": ">=${java_version}", "fabric-api": "*"}
+  "depends": {"fabricloader": ">=0.20.0", "minecraft": "~${minecraft_version}", "java": ">=${java_version}", "fabric-api": "*"}
 }
