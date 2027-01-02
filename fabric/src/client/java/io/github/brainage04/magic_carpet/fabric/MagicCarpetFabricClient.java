@@ -9,7 +9,10 @@ import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
-import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -20,7 +23,11 @@ public final class MagicCarpetFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         for (EntityType<MagicCarpetEntity> type :
                 List.of(ModEntities.basic(), ModEntities.advanced(), ModEntities.legendary())) {
-            EntityRenderers.register(type, context -> new MagicCarpetEntityRenderer(context, type));
+            Registry.register(
+                    BuiltInClientRegistries.ENTITY_RENDERER,
+                    BuiltInRegistries.ENTITY_TYPE.getKey(type),
+                    (EntityRendererProvider<MagicCarpetEntity>)
+                            context -> new MagicCarpetEntityRenderer(context, type));
         }
         for (int shape = 0; shape < MagicCarpetEntityRenderer.MODEL_LAYERS.size(); shape++) {
             final int layerShape = shape;

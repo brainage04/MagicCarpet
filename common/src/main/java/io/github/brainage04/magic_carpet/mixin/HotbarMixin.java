@@ -3,7 +3,7 @@ package io.github.brainage04.magic_carpet.mixin;
 import io.github.brainage04.magic_carpet.client.ServerSupport;
 import java.util.List;
 import net.minecraft.client.player.inventory.Hotbar;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class HotbarMixin {
     @Inject(method = "load", at = @At("RETURN"), cancellable = true)
     private void load$dropItemsTheServerLacks(
-            final HolderLookup.Provider registries,
+            final HolderGetter.Provider registries,
             final CallbackInfoReturnable<List<ItemStack>> cir) {
         if (ServerSupport.serverHasMagicCarpet()) {
             return;

@@ -429,7 +429,12 @@ public final class MagicCarpetShowcase {
             context.runOnClient(
                     client ->
                             check(
-                                    !SOUNDS.heard(SoundEvents.WOOL_PLACE) && SOUNDS.flight == null,
+                                    !SOUNDS.heard(
+                                                    SoundEvents.WOOL
+                                                            .placeSound()
+                                                            .orElseThrow()
+                                                            .value())
+                                            && SOUNDS.flight == null,
                                     "A carpet left empty must play neither the mount sound nor"
                                             + " the wind"));
         } finally {
@@ -465,7 +470,9 @@ public final class MagicCarpetShowcase {
                                 !client.player.getVehicle().isLocalInstanceAuthoritative(),
                                 "A carpet must be server-authoritative on its rider's client"));
         context.waitFor(
-                client -> SOUNDS.heard(SoundEvents.WOOL_PLACE) && SOUNDS.flight != null,
+                client ->
+                        SOUNDS.heard(SoundEvents.WOOL.placeSound().orElseThrow().value())
+                                && SOUNDS.flight != null,
                 MOUNT_TIMEOUT_TICKS);
         // The crosshair is on the carpet in first person, and stays there for a moment after the
         // mount, so the film shows what the player clicked.
@@ -577,7 +584,7 @@ public final class MagicCarpetShowcase {
         }
         context.waitFor(
                 client ->
-                        SOUNDS.heard(SoundEvents.WOOL_STEP)
+                        SOUNDS.heard(SoundEvents.WOOL.stepSound().orElseThrow().value())
                                 && !client.getSoundManager().isActive(watch.sound),
                 MOUNT_TIMEOUT_TICKS);
         ClientGameTestWaits.holdFor(context, STEPPED_OFF_MILLIS);
@@ -772,7 +779,10 @@ public final class MagicCarpetShowcase {
 
         @Override
         public void onPlaySound(
-                final SoundInstance sound, final WeighedSoundEvents events, final float range) {
+                final SoundInstance sound,
+                final WeighedSoundEvents events,
+                final float range,
+                final boolean silent) {
             this.started.add(sound.getIdentifier());
             if (sound instanceof MagicCarpetFlightSound wind) {
                 this.flight = wind;
@@ -815,11 +825,9 @@ public final class MagicCarpetShowcase {
     private static StructureTemplate loadRunway(final MinecraftServer server) {
         try (InputStream stream = MagicCarpetShowcase.class.getResourceAsStream(RUNWAY)) {
             check(stream != null, "The runway structure is missing: " + RUNWAY);
-            final StructureTemplate template = new StructureTemplate();
-            template.load(
+            return StructureTemplate.load(
                     server.registryAccess().lookupOrThrow(Registries.BLOCK),
                     NbtIo.readCompressed(stream, NbtAccounter.unlimitedHeap()));
-            return template;
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }

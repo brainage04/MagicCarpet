@@ -6,6 +6,7 @@ import io.github.brainage04.magic_carpet.entity.custom.CarpetTier;
 import io.github.brainage04.magic_carpet.entity.custom.MagicCarpetEntity;
 import io.github.brainage04.magic_carpet.item.ModItems;
 import io.github.brainage04.magic_carpet.item.custom.MagicCarpetItem;
+import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -21,16 +22,24 @@ public final class NeoForgePlatform {
             DeferredRegister.create(Registries.ENTITY_TYPE, MagicCarpet.MOD_ID);
     private static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(Registries.ITEM, MagicCarpet.MOD_ID);
+    private static final DeferredHolder<EntityType<?>, EntityType<MagicCarpetEntity>> BASIC_ENTITY =
+            entityType("basic_magic_carpet");
+    private static final DeferredHolder<EntityType<?>, EntityType<MagicCarpetEntity>>
+            ADVANCED_ENTITY = entityType("advanced_magic_carpet");
+    private static final DeferredHolder<EntityType<?>, EntityType<MagicCarpetEntity>>
+            LEGENDARY_ENTITY = entityType("legendary_magic_carpet");
+
+    public static List<DeferredHolder<EntityType<?>, EntityType<MagicCarpetEntity>>>
+            entityHolders() {
+        return List.of(BASIC_ENTITY, ADVANCED_ENTITY, LEGENDARY_ENTITY);
+    }
 
     public static void register(final IEventBus modBus) {
-        final var basic = entityType("basic_magic_carpet");
-        final var advanced = entityType("advanced_magic_carpet");
-        final var legendary = entityType("legendary_magic_carpet");
-        ModEntities.register(basic, advanced, legendary);
+        ModEntities.register(BASIC_ENTITY, ADVANCED_ENTITY, LEGENDARY_ENTITY);
         ModItems.register(
-                item("basic_magic_carpet", basic),
-                item("advanced_magic_carpet", advanced),
-                item("legendary_magic_carpet", legendary));
+                item("basic_magic_carpet", BASIC_ENTITY),
+                item("advanced_magic_carpet", ADVANCED_ENTITY),
+                item("legendary_magic_carpet", LEGENDARY_ENTITY));
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         modBus.addListener(NeoForgePlatform::addTierRegistry);
